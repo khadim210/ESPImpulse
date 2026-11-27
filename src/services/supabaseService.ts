@@ -83,7 +83,8 @@ export const supabase = (supabaseUrl && supabaseAnonKey) ? createClient(supabase
 export const supabaseAdmin = (supabaseUrl && supabaseServiceRoleKey) ? createClient(supabaseUrl, supabaseServiceRoleKey, {
   auth: {
     autoRefreshToken: false,
-    persistSession: false
+    persistSession: false,
+    storageKey: 'sb-admin-auth-token'
   }
 }) : null;
 
@@ -92,7 +93,7 @@ export interface SupabaseUser {
   id?: string;
   name: string;
   email: string;
-  role: 'admin' | 'partner' | 'manager' | 'submitter';
+  role: 'admin' | 'partner' | 'manager' | 'submitter' | 'evaluator';
   organization?: string;
   is_active: boolean;
   created_at: string;
