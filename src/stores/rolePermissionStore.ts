@@ -32,7 +32,7 @@ export type Permission =
   | 'profile.view'
   | 'profile.edit';
 
-export type UserRole = 'admin' | 'partner' | 'manager' | 'submitter';
+export type UserRole = 'admin' | 'partner' | 'manager' | 'submitter' | 'evaluator';
 
 export interface RolePermissions {
   [key: string]: Permission[];
@@ -198,6 +198,14 @@ const defaultRolePermissions: RolePermissions = {
     'formalization.view',
     'monitoring.view',
     'statistics.view',
+    'status_history.view',
+    'profile.view', 'profile.edit'
+  ],
+  evaluator: [
+    'dashboard.view',
+    'projects.view',
+    'eligibility.view',
+    'evaluation.view', 'evaluation.evaluate',
     'status_history.view',
     'profile.view', 'profile.edit'
   ],

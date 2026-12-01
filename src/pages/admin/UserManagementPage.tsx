@@ -198,6 +198,7 @@ const UserManagementPage: React.FC = () => {
       admin: 'Administrateur',
       partner: 'Partenaire',
       manager: 'Gestionnaire',
+      evaluator: 'Évaluateur',
       submitter: 'Soumissionnaire'
     };
     return labels[role];
@@ -208,6 +209,7 @@ const UserManagementPage: React.FC = () => {
       admin: 'bg-error-100 text-error-800',
       partner: 'bg-primary-100 text-primary-800',
       manager: 'bg-secondary-100 text-secondary-800',
+      evaluator: 'bg-warning-100 text-warning-800',
       submitter: 'bg-accent-100 text-accent-800'
     };
     return colors[role];
@@ -288,6 +290,7 @@ const UserManagementPage: React.FC = () => {
                 <option value="admin">Administrateur</option>
                 <option value="partner">Partenaire</option>
                 <option value="manager">Gestionnaire</option>
+                <option value="evaluator">Évaluateur</option>
                 <option value="submitter">Soumissionnaire</option>
               </select>
               
@@ -343,7 +346,10 @@ const UserManagementPage: React.FC = () => {
                   <th className="px-6 py-3 bg-gray-50 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                     Rôle
                   </th>
-                  <th className="px-6 py-3 bg-gray-50 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th
+                    className="w-[18%] max-w-[240px] px-6 py-3 bg-gray-50 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
+                    style={{ width: 'clamp(140px, 18vw, 240px)' }}
+                  >
                     Organisation
                   </th>
                   <th className="px-6 py-3 bg-gray-50 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
@@ -524,6 +530,7 @@ const UserManagementPage: React.FC = () => {
                       >
                         <option value="submitter">Soumissionnaire</option>
                         <option value="manager">Gestionnaire</option>
+                        <option value="evaluator">Évaluateur</option>
                         <option value="partner">Partenaire</option>
                         <option value="admin">Administrateur</option>
                       </Field>
@@ -650,6 +657,7 @@ const UserManagementPage: React.FC = () => {
                       >
                         <option value="submitter">Soumissionnaire</option>
                         <option value="manager">Gestionnaire</option>
+                        <option value="evaluator">Évaluateur</option>
                         <option value="partner">Partenaire</option>
                         <option value="admin">Administrateur</option>
                       </Field>

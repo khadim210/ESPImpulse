@@ -3,7 +3,7 @@ import { persist } from 'zustand/middleware';
 import { AuthService, UserService } from '../services/supabaseService';
 import type { SupabaseUser } from '../services/supabaseService';
 
-export type UserRole = 'admin' | 'partner' | 'manager' | 'submitter';
+export type UserRole = 'admin' | 'partner' | 'manager' | 'submitter' | 'evaluator';
 
 export interface User {
   id: string;

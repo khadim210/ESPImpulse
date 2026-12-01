@@ -29,6 +29,7 @@ const RoleManagementModal: React.FC<RoleManagementModalProps> = memo(({ isOpen, 
     { value: 'admin', label: 'Administrateur', icon: <Shield className="h-4 w-4" />, color: 'text-error-600' },
     { value: 'manager', label: 'Gestionnaire', icon: <Settings className="h-4 w-4" />, color: 'text-secondary-600' },
     { value: 'partner', label: 'Partenaire', icon: <BarChart3 className="h-4 w-4" />, color: 'text-primary-600' },
+    { value: 'evaluator', label: 'Évaluateur', icon: <BarChart3 className="h-4 w-4" />, color: 'text-warning-600' },
     { value: 'submitter', label: 'Soumissionnaire', icon: <Users className="h-4 w-4" />, color: 'text-accent-600' }
   ];
 
