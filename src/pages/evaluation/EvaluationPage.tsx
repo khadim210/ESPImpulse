@@ -38,6 +38,7 @@ import logoUrl from '../../assets/Logo_senegal-ucad.png';
 import { useParametersStore } from '../../stores/parametersStore';
 import { ProjectStatusService } from '../../services/projectStatusService';
 import { getAccessiblePrograms } from '../../hooks/useFilteredProjects';
+import { ProgramEvaluatorService } from '../../services/programEvaluatorService';
 
 const EvaluationPage: React.FC = () => {
   const { user } = useAuthStore();
@@ -133,6 +134,25 @@ const EvaluationPage: React.FC = () => {
     () => getAccessiblePrograms(user, programs, partners),
     [user, programs, partners]
   );
+
+  const [assignedProgramIds, setAssignedProgramIds] = useState<string[] | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    if (user?.role === 'evaluator') {
+      ProgramEvaluatorService.listAll()
+        .then(assignments => {
+          if (!cancelled) setAssignedProgramIds(assignments.map(a => a.program_id));
+        })
+        .catch(error => {
+          console.error('Erreur lors du chargement des programmes assignés:', error);
+          if (!cancelled) setAssignedProgramIds([]);
+        });
+    } else {
+      setAssignedProgramIds(null);
+    }
+    return () => { cancelled = true; };
+  }, [user?.role, user?.id]);
   
   // Get projects with specific statuses for evaluation
   const submittedProjects = projects.filter(project => {
@@ -144,7 +164,8 @@ const EvaluationPage: React.FC = () => {
 
     if (!hasRelevantStatus) return false;
 
-    const isAccessible = accessiblePrograms.some(p => p.id === project.programId);
+    const isAccessible = accessiblePrograms.some(p => p.id === project.programId) &&
+                         (assignedProgramIds === null || assignedProgramIds.includes(project.programId));
     const matchesSearch = project.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
                          (project.projectDescription || project.description).toLowerCase().includes(searchTerm.toLowerCase());
     const matchesProgram = programFilter === 'all' || project.programId === programFilter;

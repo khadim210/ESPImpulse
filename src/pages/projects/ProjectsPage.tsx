@@ -18,6 +18,7 @@ import ProjectStatusBadge from '../../components/projects/ProjectStatusBadge';
 import { FolderPlus, FileSpreadsheet, Filter, Search, Trash2, AlertCircle, Download, FileDown, ChevronDown } from 'lucide-react';
 import { exportSubmissionsToExcel, exportSubmissionsToPDF } from '../../utils/submissionExport';
 import { useFilteredProjects, getAccessiblePrograms, getAccessiblePartners } from '../../hooks/useFilteredProjects';
+import { ProgramEvaluatorService } from '../../services/programEvaluatorService';
 
 const ProjectsPage: React.FC = () => {
   const { user } = useAuthStore();
@@ -52,6 +53,30 @@ const ProjectsPage: React.FC = () => {
   
   const userProjects = user ? filterProjectsByUser(user) : [];
 
+  const [assignedProgramIds, setAssignedProgramIds] = useState<string[] | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    if (user?.role === 'evaluator') {
+      ProgramEvaluatorService.listAll()
+        .then(assignments => {
+          if (!cancelled) setAssignedProgramIds(assignments.map(a => a.program_id));
+        })
+        .catch(error => {
+          console.error('Erreur lors du chargement des programmes assignés:', error);
+          if (!cancelled) setAssignedProgramIds([]);
+        });
+    } else {
+      setAssignedProgramIds(null);
+    }
+    return () => { cancelled = true; };
+  }, [user?.role, user?.id]);
+
+  const visibleUserProjects = useMemo(() => {
+    if (assignedProgramIds === null) return userProjects;
+    return userProjects.filter(p => assignedProgramIds.includes(p.programId));
+  }, [userProjects, assignedProgramIds]);
+
   const accessiblePrograms = useMemo(
     () => getAccessiblePrograms(user, programs, partners),
     [user, programs, partners]
@@ -63,7 +88,7 @@ const ProjectsPage: React.FC = () => {
   );
 
   const { filteredProjects, statusCounts } = useFilteredProjects(
-    userProjects,
+    visibleUserProjects,
     programs,
     partners,
     user,

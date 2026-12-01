@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { Formik, Form, Field, ErrorMessage, FieldArray } from 'formik';
 import * as Yup from 'yup';
-import { Plus, CreditCard as Edit, Trash2, Save, Settings, CheckCircle, ListChecks, Bot, GripVertical, Users, Calendar, Target, FileText, Lock, Unlock, Copy, AlertTriangle } from 'lucide-react';
+import { Plus, CreditCard as Edit, Trash2, Save, Settings, CheckCircle, ListChecks, Bot, GripVertical, Users, Calendar, Target, FileText, Lock, Unlock, Copy, AlertTriangle, UserCheck } from 'lucide-react';
+import { ProgramEvaluatorService, ProgramEvaluatorAssignment } from '../../services/programEvaluatorService';
 import Button from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import Badge from '../../components/ui/Badge';
@@ -46,6 +47,7 @@ const ProgramManagementPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState('general');
   const [lastInitializedFormId, setLastInitializedFormId] = useState<string | null>(null);
   const [showDuplicatesModal, setShowDuplicatesModal] = useState(false);
+  const [evaluatorAssignments, setEvaluatorAssignments] = useState<ProgramEvaluatorAssignment[]>([]);
 
   const {
     programs,
@@ -70,6 +72,20 @@ const ProgramManagementPage: React.FC = () => {
     fetchTemplates();
     fetchUsers();
   }, [fetchPrograms, fetchTemplates, fetchUsers]);
+
+  const evaluators = users.filter(user => user.role === 'evaluator' && user.isActive !== false);
+
+  const loadEvaluatorAssignments = async () => {
+    try {
+      setEvaluatorAssignments(await ProgramEvaluatorService.listAll());
+    } catch (error) {
+      console.error('Erreur lors du chargement des désignations:', error);
+    }
+  };
+
+  useEffect(() => {
+    loadEvaluatorAssignments();
+  }, []);
 
   const handleCreateProgram = async (values: any) => {
     try {
@@ -364,6 +380,18 @@ const ProgramManagementPage: React.FC = () => {
                     >
                       <ListChecks className="h-4 w-4 inline mr-2" />
                       Critères d'évaluation
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('evaluators')}
+                      className={`py-2 px-1 border-b-2 font-medium text-sm ${
+                        activeTab === 'evaluators'
+                          ? 'border-primary-500 text-primary-600'
+                          : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                      }`}
+                    >
+                      <UserCheck className="h-4 w-4 inline mr-2" />
+                      Désignation des évaluateurs
                     </button>
                     <button
                       type="button"
@@ -1044,6 +1072,111 @@ const ProgramManagementPage: React.FC = () => {
                               </div>
                             )}
                           </FieldArray>
+                        </div>
+                      )}
+
+                      {/* Désignation des évaluateurs */}
+                      {activeTab === 'evaluators' && (
+                        <div>
+                          <h4 className="text-lg font-medium text-gray-900 mb-2 flex items-center">
+                            <UserCheck className="h-5 w-5 text-primary-600 mr-2" />
+                            Désignation des évaluateurs
+                          </h4>
+                          {editingProgram ? (
+                            <p className="text-sm text-gray-600 mb-6">
+                              Sélectionnez les évaluateurs chargés d'évaluer les projets soumis à ce programme.
+                              Les évaluateurs désignés verront ce programme et ses soumissions dans leur espace.
+                            </p>
+                          ) : (
+                            <p className="text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded-lg p-4 mb-6">
+                              Enregistrez d'abord le programme pour pouvoir désigner des évaluateurs.
+                            </p>
+                          )}
+
+                          {editingProgram && (
+                            evaluators.length === 0 ? (
+                              <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 text-center text-sm text-yellow-800">
+                                Aucun utilisateur avec le rôle « Évaluateur » n'existe encore. Créez-en un dans la gestion des utilisateurs.
+                              </div>
+                            ) : (
+                              <div className="space-y-3">
+                                {evaluators.map(evaluator => {
+                                  const assignment = evaluatorAssignments.find(
+                                    a => a.program_id === editingProgram.id && a.evaluator_id === evaluator.id
+                                  );
+                                  return (
+                                    <div
+                                      key={evaluator.id}
+                                      className={`flex items-center justify-between p-4 rounded-lg border transition-colors ${
+                                        assignment
+                                          ? 'border-primary-200 bg-primary-50'
+                                          : 'border-gray-200 bg-white'
+                                      }`}
+                                    >
+                                      <div className="flex items-center gap-3">
+                                        <div className="h-9 w-9 rounded-full bg-gradient-to-br from-primary-600 to-secondary-500 flex items-center justify-center text-white text-sm font-medium">
+                                          {evaluator.name.charAt(0).toUpperCase()}
+                                        </div>
+                                        <div>
+                                          <p className="text-sm font-medium text-gray-900">{evaluator.name}</p>
+                                          <p className="text-xs text-gray-500">{evaluator.email}</p>
+                                        </div>
+                                      </div>
+                                      {assignment ? (
+                                        <Button
+                                          type="button"
+                                          variant="outline"
+                                          size="sm"
+                                          onClick={async () => {
+                                            try {
+                                              await ProgramEvaluatorService.unassign(assignment.id);
+                                              setEvaluatorAssignments(prev => prev.filter(a => a.id !== assignment.id));
+                                            } catch (error) {
+                                              console.error('Erreur lors du retrait:', error);
+                                              alert('Erreur lors du retrait de l\'évaluateur.');
+                                            }
+                                          }}
+                                        >
+                                          Retirer
+                                        </Button>
+                                      ) : (
+                                        <Button
+                                          type="button"
+                                          variant="primary"
+                                          size="sm"
+                                          onClick={async () => {
+                                            try {
+                                              await ProgramEvaluatorService.assign(
+                                                editingProgram.id,
+                                                evaluator.id,
+                                                currentUser?.id || ''
+                                              );
+                                              setEvaluatorAssignments(prev => [
+                                                ...prev,
+                                                {
+                                                  id: '',
+                                                  program_id: editingProgram.id,
+                                                  evaluator_id: evaluator.id,
+                                                  assigned_by: currentUser?.id || '',
+                                                  created_at: new Date().toISOString(),
+                                                },
+                                              ]);
+                                              await loadEvaluatorAssignments();
+                                            } catch (error) {
+                                              console.error('Erreur lors de la désignation:', error);
+                                              alert('Erreur lors de la désignation de l\'évaluateur.');
+                                            }
+                                          }}
+                                        >
+                                          Désigner
+                                        </Button>
+                                      )}
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            )
+                          )}
                         </div>
                       )}
 
