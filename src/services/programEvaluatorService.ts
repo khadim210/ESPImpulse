@@ -38,11 +38,13 @@ export const ProgramEvaluatorService = {
     return data || [];
   },
 
-  async assign(programId: string, evaluatorId: string, assignedBy: string): Promise<void> {
+  async assign(programId: string, evaluatorId: string): Promise<void> {
     if (!supabase) throw new Error('Supabase not available');
+    // assigned_by est rempli automatiquement par la base (DEFAULT auth.uid())
+    // et n'est pas accordé en insertion pour ce rôle.
     const { error } = await supabase
       .from('program_evaluators')
-      .insert({ program_id: programId, evaluator_id: evaluatorId, assigned_by: assignedBy });
+      .insert({ program_id: programId, evaluator_id: evaluatorId });
     if (error) throw error;
   },
 

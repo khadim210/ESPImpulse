@@ -1148,8 +1148,7 @@ const ProgramManagementPage: React.FC = () => {
                                             try {
                                               await ProgramEvaluatorService.assign(
                                                 editingProgram.id,
-                                                evaluator.id,
-                                                currentUser?.id || ''
+                                                evaluator.id
                                               );
                                               setEvaluatorAssignments(prev => [
                                                 ...prev,
