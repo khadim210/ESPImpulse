@@ -397,7 +397,10 @@ const UserManagementPage: React.FC = () => {
                         {getRoleLabel(user.role)}
                       </span>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
+                    <td
+                      className="max-w-[240px] px-6 py-4 whitespace-normal break-words"
+                      style={{ overflowWrap: 'anywhere' }}
+                    >
                       <div className="text-sm text-gray-900">
                         {user.organization && (
                           <div className="flex items-center">
