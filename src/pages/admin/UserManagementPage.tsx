@@ -361,7 +361,19 @@ const UserManagementPage: React.FC = () => {
                 {filteredUsers.map(user => (
                   <tr key={user.id} className="hover:bg-gray-50">
                     <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="flex items-center">
+                      <div
+                        className="flex items-center cursor-pointer"
+                        role="button"
+                        tabIndex={0}
+                        onClick={() => setEditingUser(user)}
+                        onKeyDown={(event) => {
+                          if (event.key === 'Enter' || event.key === ' ') {
+                            event.preventDefault();
+                            setEditingUser(user);
+                          }
+                        }}
+                        aria-label={`Modifier l'utilisateur ${user.name}`}
+                      >
                         <div className="h-10 w-10 rounded-full bg-gradient-to-r from-primary-600 to-secondary-500 flex items-center justify-center text-white font-medium">
                           {user.name.charAt(0).toUpperCase()}
                         </div>
