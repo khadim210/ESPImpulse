@@ -66,6 +66,13 @@ const prepareExportData = (projects: Project[], users?: User[], sectors?: Activi
         : 'N/A';
     }
 
+    if ((project.evaluationCount ?? 0) > 0) {
+      baseData['Nombre d evaluations'] = project.evaluationCount;
+      baseData['Score moyen'] = project.averageEvaluationScore !== undefined
+        ? Math.round(Number(project.averageEvaluationScore))
+        : 'N/A';
+    }
+
     if (project.eligibilityNotes) {
       baseData['Notes eligibilite'] = project.eligibilityNotes;
       baseData['Verifie par'] = project.eligibilityCheckedBy || 'N/A';
@@ -192,6 +199,13 @@ export const exportSubmissionsToPDF = async (data: SubmissionExportData): Promis
       rowData['Score'] = project.totalEvaluationScore ? `${project.totalEvaluationScore}%` : 'N/A';
       rowData['Recommandation'] = project.recommendedStatus
         ? getStatusLabel(project.recommendedStatus as string)
+        : 'N/A';
+    }
+
+    if ((project.evaluationCount ?? 0) > 0) {
+      rowData['Nb evaluations'] = String(project.evaluationCount);
+      rowData['Score moyen'] = project.averageEvaluationScore !== undefined
+        ? `${Math.round(Number(project.averageEvaluationScore))}%`
         : 'N/A';
     }
 
@@ -362,6 +376,10 @@ export const exportProjectsListToExcel = async (
         ? project.submissionDate.toLocaleDateString('fr-FR')
         : 'N/A',
       'Score': project.totalEvaluationScore || 'N/A',
+      'Nb evaluations': (project.evaluationCount ?? 0) > 0 ? project.evaluationCount : 'N/A',
+      'Score moyen': project.averageEvaluationScore !== undefined
+        ? Math.round(Number(project.averageEvaluationScore))
+        : 'N/A',
       'Tags': project.tags.join(', ')
     };
   });

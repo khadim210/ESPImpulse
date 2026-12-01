@@ -39,6 +39,7 @@ import { useParametersStore } from '../../stores/parametersStore';
 import { ProjectStatusService } from '../../services/projectStatusService';
 import { getAccessiblePrograms } from '../../hooks/useFilteredProjects';
 import { ProgramEvaluatorService } from '../../services/programEvaluatorService';
+import { ProjectEvaluationService, ProjectEvaluation } from '../../services/projectEvaluationService';
 
 const EvaluationPage: React.FC = () => {
   const { user } = useAuthStore();
@@ -68,6 +69,7 @@ const EvaluationPage: React.FC = () => {
   const [aiAnalysisCache, setAiAnalysisCache] = useState<Record<string, any>>({});
   const [includeFileContents, setIncludeFileContents] = useState(true);
   const [activeTab, setActiveTab] = useState<'evaluation' | 'submission'>('evaluation');
+  const [myEvaluation, setMyEvaluation] = useState<ProjectEvaluation | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
   const projectsPerPage = 10;
 
@@ -215,6 +217,16 @@ const EvaluationPage: React.FC = () => {
   const handleSelectProjectForEvaluation = (project: Project) => {
     setSelectedProject(project);
     setIsEvaluating(true);
+    setMyEvaluation(null);
+    ProjectEvaluationService.listByProject(project.id)
+      .then(evaluations => {
+        const own = user ? evaluations.find(evaluation => evaluation.evaluator_id === user.id) : null;
+        setMyEvaluation(own || null);
+      })
+      .catch(error => {
+        console.error('Erreur lors du chargement de votre évaluation:', error);
+        setMyEvaluation(null);
+      });
   };
   
   const handleCancelEvaluation = () => {
@@ -386,20 +398,22 @@ const EvaluationPage: React.FC = () => {
         totalScore += (score / criterion.maxScore) * criterion.weight;
       });
       
-      const updatedProject = await updateProject(selectedProject.id, {
+      // Enregistre l'évaluation individuelle de l'évaluateur connecté ; la base
+      // recalcule les moyennes consolidées du projet.
+      await ProjectEvaluationService.saveEvaluation({
+        projectId: selectedProject.id,
         evaluationScores,
         evaluationComments,
-        totalEvaluationScore: Math.round(totalScore),
+        totalScore: Math.round(totalScore),
         evaluationNotes: values.evaluationNotes,
-        evaluatedBy: user.id,
-        evaluationDate: new Date(),
-        recommendedStatus: values.decision as ProjectStatus,
+        recommendedStatus: values.decision,
+        submit: true,
       });
 
-      if (updatedProject) {
-        setIsEvaluating(false);
-        setSelectedProject(null);
-      }
+      await fetchProjects();
+      setIsEvaluating(false);
+      setSelectedProject(null);
+      setMyEvaluation(null);
     } catch (error) {
       console.error('Error submitting evaluation:', error);
     } finally {
@@ -1185,10 +1199,14 @@ const EvaluationPage: React.FC = () => {
                           {isEvaluated && (
                             <div className="mt-2 p-2 bg-success-100 border border-success-200 rounded-md">
                               <div className="text-xs text-success-800 font-medium">
-                                Evalue le {project.evaluationDate?.toLocaleDateString()}
+                                {(project.evaluationCount ?? 0) > 1
+                                  ? `Moyenne de ${project.evaluationCount} évaluations`
+                                  : 'Evalue'}
                               </div>
                               <div className="text-xs text-success-700">
-                                Score: {project.totalEvaluationScore}% -
+                                {(project.evaluationCount ?? 0) > 0 && project.averageEvaluationScore !== undefined
+                                  ? `Score moyen: ${Math.round(Number(project.averageEvaluationScore))}% - `
+                                  : `Score: ${project.totalEvaluationScore}% - `}
                                 Recommandation: {project.recommendedStatus === 'selected' ? 'Selectionne' :
                                                 project.recommendedStatus === 'pre_selected' ? 'Preselectionne' : 'Rejete'}
                               </div>
@@ -1313,14 +1331,14 @@ const EvaluationPage: React.FC = () => {
                 }
                 
                 const initialValues: any = {
-                  evaluationNotes: selectedProject.evaluationNotes || '',
-                  decision: selectedProject.recommendedStatus || 'pre_selected',
+                  evaluationNotes: myEvaluation?.evaluation_notes || '',
+                  decision: myEvaluation?.recommended_status || 'pre_selected',
                 };
 
                 // Initialize scores for each criterion with existing values if available
                 program.evaluationCriteria.forEach(criterion => {
-                  initialValues[`score_${criterion.id}`] = selectedProject.evaluationScores?.[criterion.id] || 0;
-                  initialValues[`comment_${criterion.id}`] = selectedProject.evaluationComments?.[criterion.id] || '';
+                  initialValues[`score_${criterion.id}`] = myEvaluation?.evaluation_scores?.[criterion.id] ?? 0;
+                  initialValues[`comment_${criterion.id}`] = myEvaluation?.evaluation_comments?.[criterion.id] || '';
                 });
                 
                 return (
@@ -1412,23 +1430,36 @@ const EvaluationPage: React.FC = () => {
                             </p>
                           </div>
 
-                          {selectedProject.evaluationScores && selectedProject.evaluatedBy && (
-                            <div className="border-t pt-4">
-                              <div className="bg-success-50 border border-success-200 rounded-lg p-3">
-                                <div className="flex items-center mb-2">
-                                  <CheckCircle className="h-5 w-5 text-success-600 mr-2" />
-                                  <h4 className="text-sm font-medium text-success-900">Déjà évalué</h4>
+                          {((selectedProject.evaluationCount ?? 0) > 0 || myEvaluation) && (
+                            <div className="border-t pt-4 space-y-3">
+                              {myEvaluation && (
+                                <div className="bg-success-50 border border-success-200 rounded-lg p-3">
+                                  <div className="flex items-center mb-2">
+                                    <CheckCircle className="h-5 w-5 text-success-600 mr-2" />
+                                    <h4 className="text-sm font-medium text-success-900">Votre évaluation est enregistrée</h4>
+                                  </div>
+                                  <div className="text-xs text-success-700 space-y-1">
+                                    {myEvaluation.submitted_at && (
+                                      <p>Date: {new Date(myEvaluation.submitted_at).toLocaleDateString()}</p>
+                                    )}
+                                    {myEvaluation.total_score !== null && (
+                                      <p>Votre score: {myEvaluation.total_score}%</p>
+                                    )}
+                                    <p className="italic mt-2">Les champs ci-contre sont pré-remplis avec vos valeurs. Vous pouvez les modifier si nécessaire.</p>
+                                  </div>
                                 </div>
-                                <div className="text-xs text-success-700 space-y-1">
-                                  {selectedProject.evaluationDate && (
-                                    <p>Date: {new Date(selectedProject.evaluationDate).toLocaleDateString()}</p>
-                                  )}
-                                  {selectedProject.totalEvaluationScore !== undefined && (
-                                    <p>Score total: {selectedProject.totalEvaluationScore}%</p>
-                                  )}
-                                  <p className="italic mt-2">Les champs ci-contre sont pré-remplis avec les valeurs existantes. Vous pouvez les modifier si nécessaire.</p>
+                              )}
+                              {(selectedProject.evaluationCount ?? 0) > 0 && (
+                                <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
+                                  <h4 className="text-sm font-medium text-blue-900 mb-1">Synthèse consolidée</h4>
+                                  <div className="text-xs text-blue-700 space-y-1">
+                                    <p>{selectedProject.evaluationCount} évaluation(s) d'évaluateur(s)</p>
+                                    {selectedProject.averageEvaluationScore !== undefined && (
+                                      <p>Score moyen: {Math.round(Number(selectedProject.averageEvaluationScore))}%</p>
+                                    )}
+                                  </div>
                                 </div>
-                              </div>
+                              )}
                             </div>
                           )}
                         </CardContent>

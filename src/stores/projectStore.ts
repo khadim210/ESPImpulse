@@ -35,6 +35,9 @@ export interface Project {
   evaluationNotes?: string;
   evaluatedBy?: string;
   evaluationDate?: Date;
+  evaluationCount?: number;
+  averageEvaluationScores?: Record<string, number>;
+  averageEvaluationScore?: number;
   evaluatedAt?: Date;
   eligibilityNotes?: string;
   eligibilityCheckedBy?: string;
@@ -72,6 +75,9 @@ const convertSupabaseProject = (supabaseProject: SupabaseProject): Project => ({
   evaluationNotes: supabaseProject.evaluation_notes,
   evaluatedBy: supabaseProject.evaluated_by,
   evaluationDate: supabaseProject.evaluation_date ? new Date(supabaseProject.evaluation_date) : undefined,
+  evaluationCount: supabaseProject.evaluation_count ?? 0,
+  averageEvaluationScores: supabaseProject.average_evaluation_scores ?? undefined,
+  averageEvaluationScore: supabaseProject.average_evaluation_score ?? undefined,
   eligibilityNotes: supabaseProject.eligibility_notes,
   eligibilityCheckedBy: supabaseProject.eligibility_checked_by,
   eligibilityCheckedAt: supabaseProject.eligibility_checked_at ? new Date(supabaseProject.eligibility_checked_at) : undefined,

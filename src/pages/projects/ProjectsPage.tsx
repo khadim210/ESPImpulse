@@ -750,6 +750,18 @@ const ProjectsPage: React.FC = () => {
                           )}
                         </div>
                       )}
+                      {(project.evaluationCount ?? 0) > 0 && (
+                        <div className="mt-3 p-2 bg-blue-50 border border-blue-200 rounded-md">
+                          <div className="text-xs font-medium text-blue-900">
+                            Évaluations multiples : {project.evaluationCount} évaluateur(s)
+                          </div>
+                          {project.averageEvaluationScore !== undefined && (
+                            <div className="text-xs text-blue-700 mt-1">
+                              Score moyen pondéré : {Math.round(Number(project.averageEvaluationScore))}%
+                            </div>
+                          )}
+                        </div>
+                      )}
                     </div>
                     
                     <div className="flex flex-col justify-between items-end">

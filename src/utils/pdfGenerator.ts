@@ -140,6 +140,52 @@ export const generateEvaluationReport = async (
     yPosition += 10;
   }
 
+  // Consoliated multi-evaluator summary (kept alongside the individual report)
+  if ((project.evaluationCount ?? 0) > 0) {
+    checkPageBreak(60);
+    pdf.setFontSize(14);
+    pdf.setFont('helvetica', 'bold');
+    pdf.text('SYNTHESE MULTI-EVALUATEURS', margin, yPosition);
+    yPosition += 10;
+
+    pdf.setFontSize(10);
+    pdf.setFont('helvetica', 'normal');
+    pdf.text(`Nombre d'evaluations: ${project.evaluationCount}`, margin, yPosition);
+    yPosition += 7;
+    if (project.averageEvaluationScore !== undefined) {
+      pdf.text(`Score global moyen: ${Math.round(Number(project.averageEvaluationScore))}%`, margin, yPosition);
+      yPosition += 7;
+    }
+    yPosition += 5;
+
+    if (project.averageEvaluationScores && program.evaluationCriteria.length > 0) {
+      const averagesData = program.evaluationCriteria.map(criterion => {
+        const average = project.averageEvaluationScores![criterion.id];
+        return [
+          criterion.name,
+          `${criterion.weight}%`,
+          average !== undefined ? Number(average).toFixed(1) : 'N/A'
+        ];
+      });
+
+      autoTable(pdf, {
+        startY: yPosition,
+        head: [['Critere', 'Ponderation', 'Score moyen']],
+        body: averagesData,
+        theme: 'striped',
+        headStyles: { fillColor: [34, 197, 94], textColor: 255, fontSize: 9, fontStyle: 'bold', halign: 'center' },
+        styles: { fontSize: 8, cellPadding: 3 },
+        columnStyles: {
+          0: { cellWidth: maxWidth - 60, halign: 'left' },
+          1: { cellWidth: 30, halign: 'center' },
+          2: { cellWidth: 30, halign: 'center' }
+        },
+        margin: { left: margin, right: margin }
+      });
+      yPosition = (pdf as any).lastAutoTable.finalY + 12;
+    }
+  }
+
   // Evaluation Results
   if (project.evaluationScores && project.totalEvaluationScore !== undefined) {
     checkPageBreak(40);

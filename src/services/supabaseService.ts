@@ -135,6 +135,7 @@ export interface SupabaseProgram {
   field_eligibility_criteria?: any[];
   evaluation_criteria: any[];
   custom_ai_prompt?: string;
+  min_evaluations?: number;
 }
 
 export interface SupabaseProject {
@@ -155,6 +156,9 @@ export interface SupabaseProject {
   evaluation_notes?: string;
   evaluated_by?: string;
   evaluation_date?: string;
+  evaluation_count?: number;
+  average_evaluation_scores?: any;
+  average_evaluation_score?: number;
   formalization_completed: boolean;
   nda_signed: boolean;
   tags: string[];
