@@ -260,6 +260,9 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
     } else if (user.role === 'partner') {
       // Partners can see all submitted and later stage projects
       return projects.filter(p => p.status !== 'draft');
+    } else if (user.role === 'evaluator') {
+      // Supabase ne renvoie déjà que les projets des programmes assignés
+      return projects.filter(p => p.status !== 'draft');
     } else if (user.role === 'admin') {
       // Admins can see all projects
       return projects;
