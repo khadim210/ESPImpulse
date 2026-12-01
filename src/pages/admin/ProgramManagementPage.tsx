@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Formik, Form, Field, ErrorMessage, FieldArray } from 'formik';
 import * as Yup from 'yup';
-import { Plus, CreditCard as Edit, Trash2, Save, Settings, CheckCircle, ListChecks, Bot, GripVertical, Users, Calendar, Target, FileText, Lock, Unlock, Copy, AlertTriangle, UserCheck } from 'lucide-react';
+import { Plus, CreditCard as Edit, Trash2, Save, Settings, CheckCircle, ListChecks, Bot, GripVertical, Users, Calendar, Target, FileText, Lock, Unlock, Copy, AlertTriangle, UserCheck, Search } from 'lucide-react';
 import { ProgramEvaluatorService, ProgramEvaluatorAssignment } from '../../services/programEvaluatorService';
 import Button from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
@@ -48,6 +48,7 @@ const ProgramManagementPage: React.FC = () => {
   const [lastInitializedFormId, setLastInitializedFormId] = useState<string | null>(null);
   const [showDuplicatesModal, setShowDuplicatesModal] = useState(false);
   const [evaluatorAssignments, setEvaluatorAssignments] = useState<ProgramEvaluatorAssignment[]>([]);
+  const [evaluatorSearch, setEvaluatorSearch] = useState('');
 
   const {
     programs,
@@ -74,6 +75,11 @@ const ProgramManagementPage: React.FC = () => {
   }, [fetchPrograms, fetchTemplates, fetchUsers]);
 
   const evaluators = users.filter(user => user.role === 'evaluator' && user.isActive !== false);
+  const filteredEvaluators = evaluators.filter(evaluator => {
+    const search = evaluatorSearch.trim().toLowerCase();
+    if (!search) return true;
+    return evaluator.name.toLowerCase().includes(search) || evaluator.email.toLowerCase().includes(search);
+  });
 
   const loadEvaluatorAssignments = async () => {
     try {
@@ -1094,13 +1100,31 @@ const ProgramManagementPage: React.FC = () => {
                           )}
 
                           {editingProgram && (
-                            evaluators.length === 0 ? (
-                              <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 text-center text-sm text-yellow-800">
-                                Aucun utilisateur avec le rôle « Évaluateur » n'existe encore. Créez-en un dans la gestion des utilisateurs.
-                              </div>
-                            ) : (
-                              <div className="space-y-3">
-                                {evaluators.map(evaluator => {
+                            <>
+                              {evaluators.length > 0 && (
+                                <div className="relative mb-4">
+                                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+                                  <input
+                                    type="search"
+                                    value={evaluatorSearch}
+                                    onChange={(event) => setEvaluatorSearch(event.target.value)}
+                                    placeholder="Rechercher un évaluateur par nom ou email"
+                                    aria-label="Rechercher un évaluateur"
+                                    className="block w-full rounded-lg border-gray-300 py-2.5 pl-10 pr-3 text-sm shadow-sm focus:border-primary-500 focus:ring-primary-500"
+                                  />
+                                </div>
+                              )}
+                              {evaluators.length === 0 ? (
+                                <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 text-center text-sm text-yellow-800">
+                                  Aucun utilisateur avec le rôle « Évaluateur » n'existe encore. Créez-en un dans la gestion des utilisateurs.
+                                </div>
+                              ) : filteredEvaluators.length === 0 ? (
+                                <div className="bg-gray-50 border border-gray-200 rounded-lg p-4 text-center text-sm text-gray-600">
+                                  Aucun évaluateur ne correspond à votre recherche.
+                                </div>
+                              ) : (
+                                <div className="space-y-3">
+                                  {filteredEvaluators.map(evaluator => {
                                   const assignment = evaluatorAssignments.find(
                                     a => a.program_id === editingProgram.id && a.evaluator_id === evaluator.id
                                   );
@@ -1172,9 +1196,10 @@ const ProgramManagementPage: React.FC = () => {
                                       )}
                                     </div>
                                   );
-                                })}
-                              </div>
-                            )
+                                  })}
+                                </div>
+                              )}
+                            </>
                           )}
                         </div>
                       )}
