@@ -2,9 +2,10 @@
 
 ## Product intent & audience
 
-- Admin/dashboard application with user management at route `/dashboard/users`
-- Users listed in rows with avatar + name and an explicit "Modifier" button
-- Audience: administrators managing users (CRUD-style workflows)
+- Admin/dashboard application with program management, project evaluation workflow, and user management
+- Key routes: `/dashboard/users` (user CRUD), evaluation page, submissions page
+- Core domain: programs → projects → submissions → evaluations; evaluators assigned per program
+- Audience: administrators managing users/programs and evaluators scoring assigned projects
 
 ## Brand personality & voice
 
@@ -13,26 +14,30 @@
 
 ## Visual design & UX direction
 
-- Dashboard layout with users list/table view
-- Each user row: avatar + name as identity block
-- Edit action opens a modal/dialog titled "Modifier l'utilisateur"
-- Identity block (avatar + name) clickable and keyboard-accessible, not just the button
-- Table columns responsive (proportional width with min/max limits), not fixed-width
-- Organisation column: proportional width with max cap and readable min; text wraps automatically for long values, including long strings without spaces
+- Dashboard layout; users list/table with avatar + name identity block, responsive columns
+- Program editing uses a modal with tabs; tab order includes "Désignation des évaluateurs" just before "Prompt IA"
+- Evaluator designation tab: list of users with "Évaluateur" role, each with "Désigner"/"Retirer" toggle button
+- Edit action opens modal "Modifier l'utilisateur"; identity block clickable and keyboard-accessible
+- Table columns responsive (proportional width with min/max), organisation cell wraps long strings
 
 ## Decisions, constraints & rationale
 
-- Avatar + name clickable to open same edit modal as "Modifier" button, with keyboard support — clicking a row is a natural expectation; prior implementation only triggered edit via button
-- Organisation column switched from fixed to responsive (proportional + max + min) to adapt to screen size
-- Organisation cell now allows automatic line wrapping; cell keeps max width to prevent table deformation and adapts to smaller screens
-- Added "Évaluateur" role to user types, creation/modification dropdowns, user filter, and role/permissions management
-- Stack: Vite + React (JSX), Tailwind CSS, React hooks, Lucide React icons — no extra UI packages unless explicitly requested
+- Added "Désignation des évaluateurs" tab in program edit modal, positioned immediately before "Prompt IA"
+- New programs must be saved before evaluator designation is available
+- Evaluator access enforced by Supabase RLS: assigned evaluators see only projects from their assigned programs on both submissions and evaluation pages; unassigned/non-logged-in users see no projects
+- Evaluators can save evaluations through existing evaluation recording flow
+- Evaluator designation uses a dedicated DB table/migration (Supabase backend)
+- "Évaluateur" role integrated across user types, dropdowns, filters, and role/permissions management
+- Avatar + name clickable to open same edit modal as "Modifier" button, with keyboard support
+- Organisation column responsive (proportional + max + min) with automatic line wrapping
+- Stack: Vite + React (JSX), Tailwind CSS, React hooks, Lucide React icons, Supabase — no extra UI packages unless explicitly requested
 - Fixes verified to compile
 
 ## Open questions & assumptions
 
 - Assumed entire app UI in French based on labels and user communication
-- Unknown whether other dashboard sections exist beyond `/dashboard/users`
+- Unknown whether other dashboard sections exist beyond users, programs, submissions, evaluation
 - Unknown whether edit is always modal vs. page in other parts of the app
-- Role set includes at least "Évaluateur" and others; full role taxonomy not yet confirmed
+- Role taxonomy includes at least "Évaluateur" and others; full set not yet confirmed
 - User creation form exists alongside modification; creation flow details not fully explored
+- Exact Supabase table/schema names for designations, programs, projects, submissions, evaluations not fully documented
