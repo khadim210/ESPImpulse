@@ -541,9 +541,52 @@ export const generateWolumaEvaluationReport = async (
 
   yPosition = (pdf as any).lastAutoTable.finalY + 15;
 
-  // 6. ANALYSE
+  // 6. SYNTHESE MULTI-EVALUATEURS (consolidated view, additive to the individual score above)
+  if ((project.evaluationCount ?? 0) > 0) {
+    checkPageBreak(60);
+    addSection('6. Synthèse Multi-Évaluateurs');
+
+    pdf.setFont('helvetica', 'normal');
+    pdf.setFontSize(10);
+    pdf.text(`Nombre d'evaluations recues: ${project.evaluationCount}`, margin, yPosition);
+    yPosition += 7;
+    if (project.averageEvaluationScore !== undefined) {
+      pdf.text(`Score global moyen: ${Math.round(Number(project.averageEvaluationScore))}%`, margin, yPosition);
+      yPosition += 7;
+    }
+    yPosition += 5;
+
+    if (project.averageEvaluationScores && program.evaluationCriteria.length > 0) {
+      const averagesData = program.evaluationCriteria.map(criterion => {
+        const average = project.averageEvaluationScores![criterion.id];
+        return [
+          criterion.name,
+          `${criterion.weight}%`,
+          average !== undefined ? Number(average).toFixed(1) : 'N/A'
+        ];
+      });
+
+      autoTable(pdf, {
+        startY: yPosition,
+        head: [['Critere', 'Ponderation', 'Score moyen']],
+        body: averagesData,
+        theme: 'striped',
+        headStyles: { fillColor: [34, 197, 94], textColor: 255, fontSize: 9, fontStyle: 'bold', halign: 'center' },
+        styles: { fontSize: 8, cellPadding: 3 },
+        columnStyles: {
+          0: { cellWidth: maxWidth - 60, halign: 'left' },
+          1: { cellWidth: 30, halign: 'center' },
+          2: { cellWidth: 30, halign: 'center' }
+        },
+        margin: { left: margin, right: margin }
+      });
+      yPosition = (pdf as any).lastAutoTable.finalY + 15;
+    }
+  }
+
+  // 7. ANALYSE
   checkPageBreak(30);
-  addSection('6. Analyse et Interprétation');
+  addSection('7. Analyse et Interprétation');
 
   if (aiAnalysis?.detailedAnalysis) {
     const analysis = aiAnalysis.detailedAnalysis;
@@ -766,12 +809,13 @@ export const generateEligibilityReport = async (
     yPosition += 10;
   }
 
-  if (project.eligibilityStatus) {
+  if (project.status) {
     addSection('4. Statut d\'Eligibilite');
 
     const statusLabels: Record<string, string> = {
       'eligible': 'Eligible',
-      'non_eligible': 'Non Eligible',
+      'ineligible': 'Non Eligible',
+      'submitted': 'En attente d\'analyse',
       'pending': 'En attente',
       'under_review': 'En cours d\'analyse'
     };
@@ -780,8 +824,11 @@ export const generateEligibilityReport = async (
       startY: yPosition,
       head: [],
       body: [
-        ['Statut d\'eligibilite', statusLabels[project.eligibilityStatus] || project.eligibilityStatus],
-        ['Score d\'eligibilite', project.eligibilityScore !== undefined ? `${project.eligibilityScore}%` : 'N/A']
+        ['Decision d\'eligibilite', statusLabels[project.status] || project.status],
+        ['Verifie par', project.eligibilityCheckedBy || 'Non verifie'],
+        ['Date de verification', project.eligibilityCheckedAt
+          ? new Date(project.eligibilityCheckedAt).toLocaleDateString('fr-FR')
+          : 'N/A']
       ],
       theme: 'striped',
       styles: { fontSize: 9, cellPadding: 3 },

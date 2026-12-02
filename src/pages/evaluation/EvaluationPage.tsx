@@ -661,13 +661,15 @@ const EvaluationPage: React.FC = () => {
         project.status === 'rejected' ? 'Rejete' :
         project.status === 'eligible' ? 'Eligible' : project.status,
         project.totalEvaluationScore !== undefined ? `${project.totalEvaluationScore}%` : 'N/A',
+        (project.evaluationCount ?? 0) > 0 ? String(project.evaluationCount) : '-',
+        project.averageEvaluationScore !== undefined ? `${Math.round(Number(project.averageEvaluationScore))}%` : 'N/A',
         project.evaluationDate ? new Date(project.evaluationDate).toLocaleDateString('fr-FR') : 'N/A'
       ];
     });
 
     autoTable(doc, {
       startY: 40,
-      head: [['Titre', 'Porteur', 'Email', 'Tel', 'Secteur', 'Programme', 'Statut', 'Score', 'Date']],
+      head: [['Titre', 'Porteur', 'Email', 'Tel', 'Secteur', 'Programme', 'Statut', 'Score', 'Nb eval.', 'Score moyen', 'Date']],
       body: summaryData,
       theme: 'grid',
       headStyles: {
@@ -686,7 +688,9 @@ const EvaluationPage: React.FC = () => {
         5: { cellWidth: 40 },
         6: { cellWidth: 30 },
         7: { cellWidth: 20 },
-        8: { cellWidth: 25 }
+        8: { cellWidth: 18 },
+        9: { cellWidth: 22 },
+        10: { cellWidth: 25 }
       },
       margin: { left: margin, right: margin }
     });
@@ -803,6 +807,8 @@ const EvaluationPage: React.FC = () => {
                   project.status === 'rejected' ? 'Rejete' :
                   project.status === 'eligible' ? 'Eligible' : project.status,
         'Score Total (%)': project.totalEvaluationScore !== undefined ? project.totalEvaluationScore : 'N/A',
+        'Nb Evaluations': (project.evaluationCount ?? 0) > 0 ? project.evaluationCount : 'N/A',
+        'Score Moyen (%)': project.averageEvaluationScore !== undefined ? Math.round(Number(project.averageEvaluationScore)) : 'N/A',
         'Recommandation': project.recommendedStatus === 'selected' ? 'Selectionne' :
                           project.recommendedStatus === 'pre_selected' ? 'Preselectionne' :
                           project.recommendedStatus === 'rejected' ? 'Rejete' : 'N/A',
@@ -814,7 +820,7 @@ const EvaluationPage: React.FC = () => {
     const wsSummary = XLSX.utils.json_to_sheet(summaryData);
     wsSummary['!cols'] = [
       { wch: 40 }, { wch: 25 }, { wch: 30 }, { wch: 15 }, { wch: 25 },
-      { wch: 30 }, { wch: 15 }, { wch: 15 }, { wch: 15 }, { wch: 15 }, { wch: 80 }
+      { wch: 30 }, { wch: 15 }, { wch: 15 }, { wch: 14 }, { wch: 15 }, { wch: 15 }, { wch: 80 }
     ];
     XLSX.utils.book_append_sheet(wb, wsSummary, 'Resume Evaluations');
 
