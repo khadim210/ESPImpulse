@@ -270,6 +270,21 @@ export const useRolePermissionStore = create<RolePermissionState>()(
     }),
     {
       name: 'role-permissions-storage',
+      version: 2,
+      migrate: (persistedState) => {
+        const state = persistedState as Partial<RolePermissionState> | undefined;
+        return {
+          ...state,
+          rolePermissions: {
+            ...defaultRolePermissions,
+            ...(state?.rolePermissions || {}),
+            admin: defaultRolePermissions.admin
+          },
+          permissionGroups: state?.permissionGroups || defaultPermissionGroups,
+          isLoading: false,
+          error: null
+        };
+      }
     }
   )
 );
