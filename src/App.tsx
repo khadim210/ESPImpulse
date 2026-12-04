@@ -19,6 +19,8 @@ import CreateProjectPage from './pages/projects/CreateProjectPage';
 import EditProjectPage from './pages/projects/EditProjectPage';
 import EligibilityPage from './pages/eligibility/EligibilityPage';
 import EvaluationPage from './pages/evaluation/EvaluationPage';
+import EvaluationPreparationPage from './pages/evaluation/EvaluationPreparationPage';
+import EvaluationReportsPage from './pages/evaluation/EvaluationReportsPage';
 import FormalizationPage from './pages/formalization/FormalizationPage';
 import MonitoringPage from './pages/monitoring/MonitoringPage';
 import StatisticsPage from './pages/statistics/StatisticsPage';
@@ -152,6 +154,8 @@ function App() {
             <Route path="projects/:id/edit" element={<EditProjectPage />} />
             <Route path="eligibility" element={<EligibilityPage />} />
             <Route path="evaluation" element={<EvaluationPage />} />
+            <Route path="evaluation-preparation" element={<EvaluationPreparationPage />} />
+            <Route path="evaluation-reports" element={<EvaluationReportsPage />} />
             <Route path="formalization" element={<FormalizationPage />} />
             <Route path="monitoring" element={<MonitoringPage />} />
             <Route path="statistics" element={<StatisticsPage />} />

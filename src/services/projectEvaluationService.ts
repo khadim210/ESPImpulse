@@ -41,6 +41,20 @@ export const ProjectEvaluationService = {
     return data || [];
   },
 
+  async listAll(): Promise<ProjectEvaluation[]> {
+    if (!supabase) {
+      throw new Error('Supabase not available');
+    }
+
+    const { data, error } = await supabase
+      .from('project_evaluations')
+      .select('*')
+      .order('submitted_at', { ascending: false, nullsFirst: false });
+
+    if (error) throw error;
+    return data || [];
+  },
+
   async saveEvaluation(params: SaveProjectEvaluationParams): Promise<ProjectEvaluation | null> {
     if (!supabase) {
       throw new Error('Supabase not available');

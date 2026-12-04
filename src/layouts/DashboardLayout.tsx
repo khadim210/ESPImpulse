@@ -192,7 +192,15 @@ const DashboardLayout: React.FC = () => {
                 <NavItem to="/dashboard/eligibility" icon={<ClipboardCheck />} label="Eligibilite" onClick={() => setSidebarOpen(false)} />
               )}
               {checkPermission('evaluation.view') && (
-                <NavItem to="/dashboard/evaluation" icon={<ListChecks />} label="Evaluation" onClick={() => setSidebarOpen(false)} />
+                <NavSubMenu icon={<ListChecks />} label="Evaluations" paths={['/dashboard/evaluation', '/dashboard/evaluation-preparation', '/dashboard/evaluation-reports']}>
+                  <SubNavItem to="/dashboard/evaluation" icon={<ListChecks />} label="Evaluation" onClick={() => setSidebarOpen(false)} />
+                  {checkPermission('evaluation.prepare') && (
+                    <SubNavItem to="/dashboard/evaluation-preparation" icon={<ClipboardCheck />} label="Préparation - Evaluation" onClick={() => setSidebarOpen(false)} />
+                  )}
+                  {checkPermission('evaluation.reports') && (
+                    <SubNavItem to="/dashboard/evaluation-reports" icon={<BarChart3 />} label="Rapports Evaluations" onClick={() => setSidebarOpen(false)} />
+                  )}
+                </NavSubMenu>
               )}
               {checkPermission('formalization.view') && (
                 <NavItem to="/dashboard/formalization" icon={<FileText />} label="Formalisation" onClick={() => setSidebarOpen(false)} />
@@ -283,7 +291,15 @@ const DashboardLayout: React.FC = () => {
                   <NavItem to="/dashboard/eligibility" icon={<ClipboardCheck />} label="Eligibilite" />
                 )}
                 {checkPermission('evaluation.view') && (
-                  <NavItem to="/dashboard/evaluation" icon={<ListChecks />} label="Evaluation" />
+                  <NavSubMenu icon={<ListChecks />} label="Evaluations" paths={['/dashboard/evaluation', '/dashboard/evaluation-preparation', '/dashboard/evaluation-reports']}>
+                    <SubNavItem to="/dashboard/evaluation" icon={<ListChecks />} label="Evaluation" />
+                    {checkPermission('evaluation.prepare') && (
+                      <SubNavItem to="/dashboard/evaluation-preparation" icon={<ClipboardCheck />} label="Préparation - Evaluation" />
+                    )}
+                    {checkPermission('evaluation.reports') && (
+                      <SubNavItem to="/dashboard/evaluation-reports" icon={<BarChart3 />} label="Rapports Evaluations" />
+                    )}
+                  </NavSubMenu>
                 )}
                 {checkPermission('formalization.view') && (
                   <NavItem to="/dashboard/formalization" icon={<FileText />} label="Formalisation" />

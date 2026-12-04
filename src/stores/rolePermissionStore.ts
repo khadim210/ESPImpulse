@@ -13,6 +13,8 @@ export type Permission =
   | 'eligibility.check'
   | 'evaluation.view'
   | 'evaluation.evaluate'
+  | 'evaluation.prepare'
+  | 'evaluation.reports'
   | 'formalization.view'
   | 'formalization.manage'
   | 'monitoring.view'
@@ -92,7 +94,9 @@ const defaultPermissionGroups: PermissionGroup[] = [
     name: 'Évaluation',
     permissions: [
       { id: 'evaluation.view', name: 'Voir les évaluations', description: 'Consulter les évaluations de projets' },
-      { id: 'evaluation.evaluate', name: 'Évaluer les projets', description: 'Effectuer des évaluations de projets' }
+      { id: 'evaluation.evaluate', name: 'Évaluer les projets', description: 'Effectuer des évaluations de projets' },
+      { id: 'evaluation.prepare', name: 'Préparer les évaluations', description: 'Affecter les évaluateurs aux dossiers et définir le nombre minimal d\'évaluations' },
+      { id: 'evaluation.reports', name: 'Consulter les rapports d\'évaluation', description: 'Voir le tableau consolidé des notes par critère et par évaluateur' }
     ]
   },
   {
@@ -169,6 +173,7 @@ const defaultRolePermissions: RolePermissions = {
     'projects.view', 'projects.create', 'projects.edit', 'projects.delete', 'projects.submit', 'projects.change_status',
     'eligibility.view', 'eligibility.check',
     'evaluation.view', 'evaluation.evaluate',
+    'evaluation.prepare', 'evaluation.reports',
     'formalization.view', 'formalization.manage',
     'monitoring.view', 'monitoring.manage',
     'statistics.view',
@@ -183,6 +188,7 @@ const defaultRolePermissions: RolePermissions = {
     'projects.view', 'projects.change_status',
     'eligibility.view', 'eligibility.check',
     'evaluation.view', 'evaluation.evaluate',
+    'evaluation.prepare', 'evaluation.reports',
     'formalization.view', 'formalization.manage',
     'monitoring.view', 'monitoring.manage',
     'statistics.view',
@@ -270,7 +276,7 @@ export const useRolePermissionStore = create<RolePermissionState>()(
     }),
     {
       name: 'role-permissions-storage',
-      version: 2,
+      version: 3,
       migrate: (persistedState) => {
         const state = persistedState as Partial<RolePermissionState> | undefined;
         return {
@@ -278,7 +284,8 @@ export const useRolePermissionStore = create<RolePermissionState>()(
           rolePermissions: {
             ...defaultRolePermissions,
             ...(state?.rolePermissions || {}),
-            admin: defaultRolePermissions.admin
+            admin: defaultRolePermissions.admin,
+            manager: defaultRolePermissions.manager
           },
           permissionGroups: state?.permissionGroups || defaultPermissionGroups,
           isLoading: false,

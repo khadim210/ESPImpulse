@@ -38,7 +38,7 @@ import logoUrl from '../../assets/Logo_senegal-ucad.png';
 import { useParametersStore } from '../../stores/parametersStore';
 import { ProjectStatusService } from '../../services/projectStatusService';
 import { getAccessiblePrograms } from '../../hooks/useFilteredProjects';
-import { ProgramEvaluatorService } from '../../services/programEvaluatorService';
+import { ProjectEvaluatorAssignmentService } from '../../services/projectEvaluatorAssignmentService';
 import { ProjectEvaluationService, ProjectEvaluation } from '../../services/projectEvaluationService';
 
 const EvaluationPage: React.FC = () => {
@@ -142,12 +142,15 @@ const EvaluationPage: React.FC = () => {
   useEffect(() => {
     let cancelled = false;
     if (user?.role === 'evaluator') {
-      ProgramEvaluatorService.listAll()
+      // Côté base, un évaluateur ne reçoit que les dossiers qui lui sont affectés.
+      // Ce filtre ne fait que refléter la liste des programmes de ses affectations
+      // pour masquer les options hors périmètre dans l'interface.
+      ProjectEvaluatorAssignmentService.listAll()
         .then(assignments => {
-          if (!cancelled) setAssignedProgramIds(assignments.map(a => a.program_id));
+          if (!cancelled) setAssignedProgramIds(assignments.map(a => a.project_id));
         })
         .catch(error => {
-          console.error('Erreur lors du chargement des programmes assignés:', error);
+          console.error('Erreur lors du chargement des dossiers affectés:', error);
           if (!cancelled) setAssignedProgramIds([]);
         });
     } else {
@@ -167,7 +170,7 @@ const EvaluationPage: React.FC = () => {
     if (!hasRelevantStatus) return false;
 
     const isAccessible = accessiblePrograms.some(p => p.id === project.programId) &&
-                         (assignedProgramIds === null || assignedProgramIds.includes(project.programId));
+                         (assignedProgramIds === null || assignedProgramIds.includes(project.id));
     const matchesSearch = project.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
                          (project.projectDescription || project.description).toLowerCase().includes(searchTerm.toLowerCase());
     const matchesProgram = programFilter === 'all' || project.programId === programFilter;

@@ -77,6 +77,7 @@ export interface Program {
   fieldEligibilityCriteria?: FieldEligibilityCriterion[]; // Critères d'éligibilité basés sur les champs du formulaire
   evaluationCriteria: EvaluationCriterion[];
   customAiPrompt?: string; // Prompt personnalisé pour l'évaluation IA
+  minEvaluations: number; // Nombre minimal d'évaluations par dossier du programme
 }
 
 // Fonctions utilitaires pour convertir les données Supabase
@@ -112,7 +113,8 @@ const convertSupabaseProgram = (supabaseProgram: SupabaseProgram): Program => ({
   eligibilityCriteria: supabaseProgram.eligibility_criteria,
   fieldEligibilityCriteria: supabaseProgram.field_eligibility_criteria || [],
   evaluationCriteria: supabaseProgram.evaluation_criteria || [],
-  customAiPrompt: supabaseProgram.custom_ai_prompt
+  customAiPrompt: supabaseProgram.custom_ai_prompt,
+  minEvaluations: supabaseProgram.min_evaluations ?? 1
 });
 
 interface ProgramState {
@@ -278,7 +280,8 @@ export const useProgramStore = create<ProgramState>()(
             selection_criteria: programData.selectionCriteria,
             field_eligibility_criteria: programData.fieldEligibilityCriteria || [],
             evaluation_criteria: programData.evaluationCriteria,
-            custom_ai_prompt: programData.customAiPrompt
+            custom_ai_prompt: programData.customAiPrompt,
+            min_evaluations: programData.minEvaluations ?? 1
           };
 
           const supabaseProgram = await ProgramService.createProgram(dataToSend);
@@ -316,6 +319,7 @@ export const useProgramStore = create<ProgramState>()(
           if (updates.fieldEligibilityCriteria !== undefined) supabaseUpdates.field_eligibility_criteria = updates.fieldEligibilityCriteria;
           if (updates.evaluationCriteria !== undefined) supabaseUpdates.evaluation_criteria = updates.evaluationCriteria;
           if (updates.customAiPrompt !== undefined) supabaseUpdates.custom_ai_prompt = updates.customAiPrompt;
+          if (updates.minEvaluations !== undefined) supabaseUpdates.min_evaluations = updates.minEvaluations;
 
           const supabaseProgram = await ProgramService.updateProgram(id, supabaseUpdates);
           const updatedProgram = convertSupabaseProgram(supabaseProgram);

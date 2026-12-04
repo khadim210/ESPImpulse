@@ -1,0 +1,536 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { useAuthStore } from '../../stores/authStore';
+import { usePermissions } from '../../hooks/usePermissions';
+import { useProjectStore, Project } from '../../stores/projectStore';
+import { useProgramStore } from '../../stores/programStore';
+import { useUserManagementStore } from '../../stores/userManagementStore';
+import { Card, CardHeader, CardTitle, CardContent } from '../../components/ui/Card';
+import Button from '../../components/ui/Button';
+import ProjectStatusBadge from '../../components/projects/ProjectStatusBadge';
+import {
+  Shield,
+  Search,
+  Filter,
+  Loader2,
+  FileSpreadsheet,
+  Printer,
+  CheckCircle2,
+  AlertTriangle,
+  ClipboardList,
+  Users,
+  Gauge
+} from 'lucide-react';
+import { ProjectEvaluationService, ProjectEvaluation } from '../../services/projectEvaluationService';
+
+interface ReportFilters {
+  partnerId: string;
+  programId: string;
+  status: string;
+  searchTerm: string;
+}
+
+const EvaluationReportsPage: React.FC = () => {
+  const { user } = useAuthStore();
+  const { checkPermission } = usePermissions();
+  const { projects, fetchProjects } = useProjectStore();
+  const { programs, partners, fetchPrograms, fetchPartners } = useProgramStore();
+  const { users, fetchUsers } = useUserManagementStore();
+
+  const [filters, setFilters] = useState<ReportFilters>({
+    partnerId: 'all',
+    programId: 'all',
+    status: 'all',
+    searchTerm: ''
+  });
+  const [evaluations, setEvaluations] = useState<ProjectEvaluation[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [isExporting, setIsExporting] = useState(false);
+
+  if (!user || !checkPermission('evaluation.reports')) {
+    return (
+      <div className="text-center py-12">
+        <Shield className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+        <h2 className="text-lg font-medium text-gray-900 mb-2">Accès restreint</h2>
+        <p className="text-gray-500">Seuls les administrateurs et gestionnaires peuvent consulter les rapports d'évaluation.</p>
+      </div>
+    );
+  }
+
+  useEffect(() => {
+    let cancelled = false;
+    const load = async () => {
+      setIsLoading(true);
+      setLoadError(null);
+      try {
+        await Promise.all([fetchProjects(), fetchPrograms(), fetchPartners(), fetchUsers()]);
+        const data = await ProjectEvaluationService.listAll();
+        if (!cancelled) setEvaluations(data);
+      } catch (error) {
+        console.error('Erreur lors du chargement des rapports:', error);
+        if (!cancelled) setLoadError('Impossible de charger les évaluations.');
+      } finally {
+        if (!cancelled) setIsLoading(false);
+      }
+    };
+    load();
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const evaluatorName = (evaluatorId: string) =>
+    users.find(u => u.id === evaluatorId)?.name || 'Évaluateur inconnu';
+
+  const relevantPrograms = useMemo(() => {
+    if (filters.partnerId === 'all') return programs;
+    return programs.filter(p => p.partnerId === filters.partnerId);
+  }, [programs, filters.partnerId]);
+
+  const filteredProjects = useMemo(() => {
+    let result = projects.filter(p => relevantPrograms.some(prog => prog.id === p.programId));
+    if (filters.programId !== 'all') {
+      result = result.filter(p => p.programId === filters.programId);
+    }
+    if (filters.status !== 'all') {
+      result = result.filter(p => p.status === filters.status);
+    }
+    if (filters.searchTerm) {
+      const term = filters.searchTerm.toLowerCase();
+      result = result.filter(p =>
+        p.title.toLowerCase().includes(term) ||
+        (p.projectDescription || p.description).toLowerCase().includes(term)
+      );
+    }
+    return result;
+  }, [projects, relevantPrograms, filters.programId, filters.status, filters.searchTerm]);
+
+  const evaluationsByProject = useMemo(() => {
+    const map: Record<string, ProjectEvaluation[]> = {};
+    evaluations.forEach(evaluation => {
+      if (!map[evaluation.project_id]) map[evaluation.project_id] = [];
+      map[evaluation.project_id].push(evaluation);
+    });
+    return map;
+  }, [evaluations]);
+
+  const dashboardStats = useMemo(() => {
+    const total = filteredProjects.length;
+    let evaluationsReceived = 0;
+    let belowMin = 0;
+    let scoreSum = 0;
+    let scoreCount = 0;
+    filteredProjects.forEach(project => {
+      const program = programs.find(prog => prog.id === project.programId);
+      const min = program?.minEvaluations ?? 1;
+      const received = (evaluationsByProject[project.id] || []).filter(e => e.submitted_at).length;
+      evaluationsReceived += received;
+      if (received < min) belowMin++;
+      if (project.averageEvaluationScore !== undefined) {
+        scoreSum += Number(project.averageEvaluationScore);
+        scoreCount++;
+      }
+    });
+    return {
+      total,
+      evaluationsReceived,
+      belowMin,
+      globalAverage: scoreCount > 0 ? Math.round(scoreSum / scoreCount) : null
+    };
+  }, [filteredProjects, programs, evaluationsByProject]);
+
+  const handleExportExcel = async () => {
+    setIsExporting(true);
+    try {
+      const XLSX = await import('xlsx');
+      const wb = XLSX.utils.book_new();
+
+      // Feuille 1 : synthèse par dossier
+      const summaryData = filteredProjects.map(project => {
+        const program = programs.find(p => p.id === project.programId);
+        const projectEvals = (evaluationsByProject[project.id] || []).filter(e => e.submitted_at);
+        const row: Record<string, unknown> = {
+          'Titre': project.title,
+          'Programme': program?.name || 'N/A',
+          'Statut': project.status,
+          'Nb évaluateurs affectés': (evaluationsByProject[project.id] ? projectEvals.length : projectEvals.length),
+          'Nb évaluations reçues': projectEvals.length,
+          'Score moyen (%)': project.averageEvaluationScore !== undefined ? Math.round(Number(project.averageEvaluationScore)) : 'N/A'
+        };
+        program?.evaluationCriteria?.forEach(criterion => {
+          const average = project.averageEvaluationScores?.[criterion.id];
+          row[`Moyenne - ${criterion.name}`] = average !== undefined ? Number(average).toFixed(1) : 'N/A';
+        });
+        return row;
+      });
+
+      const wsSummary = XLSX.utils.json_to_sheet(summaryData);
+      XLSX.utils.book_append_sheet(wb, wsSummary, 'Synthese par dossier');
+
+      // Feuille 2 : détail par évaluateur et par critère
+      const detailData: Record<string, unknown>[] = [];
+      filteredProjects.forEach(project => {
+        const program = programs.find(p => p.id === project.programId);
+        const projectEvals = (evaluationsByProject[project.id] || []).filter(e => e.submitted_at);
+        projectEvals.forEach(evaluation => {
+          const row: Record<string, unknown> = {
+            'Projet': project.title,
+            'Évaluateur': evaluatorName(evaluation.evaluator_id),
+            'Score total': evaluation.total_score !== null ? evaluation.total_score : 'N/A',
+            'Recommandation': evaluation.recommended_status || 'N/A',
+            'Date': evaluation.submitted_at ? new Date(evaluation.submitted_at).toLocaleDateString('fr-FR') : 'N/A'
+          };
+          program?.evaluationCriteria?.forEach(criterion => {
+            const score = evaluation.evaluation_scores?.[criterion.id];
+            row[criterion.name] = score !== undefined ? `${score}/${criterion.maxScore}` : 'N/A';
+          });
+          detailData.push(row);
+        });
+      });
+
+      if (detailData.length > 0) {
+        const wsDetail = XLSX.utils.json_to_sheet(detailData);
+        XLSX.utils.book_append_sheet(wb, wsDetail, 'Detail par evaluateur');
+      }
+
+      XLSX.writeFile(wb, `Rapports_Evaluations_${new Date().toISOString().split('T')[0]}.xlsx`);
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
+  const handleExportPDF = async () => {
+    setIsExporting(true);
+    try {
+      const [{ default: jsPDF }, { default: autoTable }] = await Promise.all([
+        import('jspdf'),
+        import('jspdf-autotable')
+      ]);
+      const doc = new jsPDF('l', 'mm', 'a3');
+      const margin = 14;
+
+      doc.setFontSize(16);
+      doc.text('Rapports d\'Evaluation des Soumissions', margin, 15);
+      doc.setFontSize(10);
+      doc.text(`Genere le: ${new Date().toLocaleDateString('fr-FR')} a ${new Date().toLocaleTimeString('fr-FR')}`, margin, 22);
+      doc.text(`Total: ${filteredProjects.length} dossier(s)`, margin, 28);
+
+      const tableData = filteredProjects.map(project => {
+        const program = programs.find(p => p.id === project.programId);
+        const projectEvals = (evaluationsByProject[project.id] || []).filter(e => e.submitted_at);
+        const row: (string | number)[] = [
+          project.title.length > 30 ? project.title.substring(0, 27) + '...' : project.title,
+          program?.name || 'N/A',
+          String(projectEvals.length),
+          project.averageEvaluationScore !== undefined ? `${Math.round(Number(project.averageEvaluationScore))}%` : 'N/A'
+        ];
+        program?.evaluationCriteria?.forEach(criterion => {
+          const average = project.averageEvaluationScores?.[criterion.id];
+          row.push(average !== undefined ? Number(average).toFixed(1) : 'N/A');
+        });
+        return row;
+      });
+
+      const firstProject = filteredProjects[0];
+      const firstProgram = firstProject ? programs.find(p => p.id === firstProject.programId) : null;
+      const head = ['Titre', 'Programme', 'Nb eval.', 'Score moyen', ...(firstProgram?.evaluationCriteria?.map(c => c.name) || [])];
+
+      autoTable(doc, {
+        startY: 34,
+        head: [head],
+        body: tableData,
+        theme: 'grid',
+        headStyles: { fillColor: [59, 130, 246], textColor: 255, fontSize: 8, fontStyle: 'bold' },
+        bodyStyles: { fontSize: 7 },
+        margin: { left: margin, right: margin }
+      });
+
+      doc.save(`Rapports_Evaluations_${new Date().toISOString().split('T')[0]}.pdf`);
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
+  // Liste unique des évaluateurs présents sur les dossiers filtrés
+  const activeEvaluators = useMemo(() => {
+    const ids = new Set<string>();
+    filteredProjects.forEach(project => {
+      (evaluationsByProject[project.id] || []).forEach(e => ids.add(e.evaluator_id));
+    });
+    return Array.from(ids);
+  }, [filteredProjects, evaluationsByProject]);
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
+        <div>
+          <h1 className="text-2xl font-bold text-gray-900">Rapports Évaluations</h1>
+          <p className="text-sm text-gray-500 mt-1">
+            État des évaluations et notes par critère et par évaluateur pour chaque soumission.
+          </p>
+        </div>
+        <div className="flex gap-2">
+          <Button variant="outline" onClick={handleExportExcel} disabled={isExporting || filteredProjects.length === 0} leftIcon={<FileSpreadsheet className="h-4 w-4" />}>
+            Export Excel
+          </Button>
+          <Button variant="outline" onClick={handleExportPDF} disabled={isExporting || filteredProjects.length === 0} leftIcon={<Printer className="h-4 w-4" />}>
+            Export PDF
+          </Button>
+        </div>
+      </div>
+
+      {loadError && (
+        <div className="px-4 py-3 rounded-md text-sm bg-red-50 text-red-800 border border-red-200">
+          {loadError}
+        </div>
+      )}
+
+      {/* Mini tableau de bord */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <Card>
+          <CardContent className="pt-5">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm text-gray-500">Dossiers</p>
+                <p className="text-2xl font-bold text-gray-900">{dashboardStats.total}</p>
+              </div>
+              <ClipboardList className="h-8 w-8 text-blue-500" />
+            </div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="pt-5">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm text-gray-500">Évaluations reçues</p>
+                <p className="text-2xl font-bold text-gray-900">{dashboardStats.evaluationsReceived}</p>
+              </div>
+              <Users className="h-8 w-8 text-emerald-500" />
+            </div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="pt-5">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm text-gray-500">Sous le minimum</p>
+                <p className="text-2xl font-bold text-gray-900">{dashboardStats.belowMin}</p>
+              </div>
+              <AlertTriangle className="h-8 w-8 text-amber-500" />
+            </div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="pt-5">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm text-gray-500">Score moyen global</p>
+                <p className="text-2xl font-bold text-gray-900">
+                  {dashboardStats.globalAverage !== null ? `${dashboardStats.globalAverage}%` : 'N/A'}
+                </p>
+              </div>
+              <Gauge className="h-8 w-8 text-blue-600" />
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Filtres */}
+      <Card>
+        <CardHeader>
+          <div className="flex items-center">
+            <Filter className="h-5 w-5 text-gray-500 mr-2" />
+            <CardTitle>Filtres</CardTitle>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">Partenaire</label>
+              <select
+                className="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-primary-500 focus:border-primary-500 sm:text-sm"
+                value={filters.partnerId}
+                onChange={(e) => setFilters(prev => ({ ...prev, partnerId: e.target.value, programId: 'all' }))}
+              >
+                <option value="all">Tous les partenaires</option>
+                {partners.map(partner => (
+                  <option key={partner.id} value={partner.id}>{partner.name}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">Programme</label>
+              <select
+                className="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-primary-500 focus:border-primary-500 sm:text-sm"
+                value={filters.programId}
+                onChange={(e) => setFilters(prev => ({ ...prev, programId: e.target.value }))}
+              >
+                <option value="all">Tous les programmes</option>
+                {relevantPrograms.map(program => (
+                  <option key={program.id} value={program.id}>{program.name}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">Statut</label>
+              <select
+                className="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-primary-500 focus:border-primary-500 sm:text-sm"
+                value={filters.status}
+                onChange={(e) => setFilters(prev => ({ ...prev, status: e.target.value }))}
+              >
+                <option value="all">Tous les statuts</option>
+                <option value="submitted">Soumis</option>
+                <option value="eligible">Éligible</option>
+                <option value="pre_selected">Présélectionné</option>
+                <option value="selected">Sélectionné</option>
+                <option value="rejected">Rejeté</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">Recherche</label>
+              <div className="relative">
+                <div className="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
+                  <Search className="h-5 w-5 text-gray-400" />
+                </div>
+                <input
+                  type="text"
+                  className="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-primary-500 focus:border-primary-500 sm:text-sm"
+                  placeholder="Titre ou description..."
+                  value={filters.searchTerm}
+                  onChange={(e) => setFilters(prev => ({ ...prev, searchTerm: e.target.value }))}
+                />
+              </div>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Tableau croisé */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Notes par critère et par évaluateur</CardTitle>
+        </CardHeader>
+        <CardContent>
+          {isLoading ? (
+            <div className="flex justify-center py-8">
+              <Loader2 className="h-8 w-8 animate-spin text-gray-400" />
+            </div>
+          ) : filteredProjects.length === 0 ? (
+            <p className="text-sm text-gray-500 text-center py-8">
+              Aucun dossier correspondant aux filtres.
+            </p>
+          ) : (
+            <div className="space-y-6 overflow-x-auto">
+              {filteredProjects.map(project => {
+                const program = programs.find(p => p.id === project.programId);
+                const criteria = program?.evaluationCriteria || [];
+                const projectEvals = (evaluationsByProject[project.id] || []).filter(e => e.submitted_at);
+                const min = program?.minEvaluations ?? 1;
+                const covered = Math.max(projectEvals.length, project.evaluationCount ?? 0);
+
+                return (
+                  <div key={project.id} className="border border-gray-200 rounded-lg overflow-hidden">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 bg-gray-50 border-b border-gray-200">
+                      <div className="min-w-0">
+                        <p className="font-medium text-gray-900 text-sm">{project.title}</p>
+                        <p className="text-xs text-gray-500 mt-0.5">
+                          {program?.name || 'Programme inconnu'} · {projectEvals.length} évaluation(s) reçue(s)
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        {covered >= min ? (
+                          <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                            <CheckCircle2 className="h-3 w-3 mr-1" />
+                            {covered}/{min} requis
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-amber-100 text-amber-800">
+                            <AlertTriangle className="h-3 w-3 mr-1" />
+                            {covered}/{min} requis
+                          </span>
+                        )}
+                        <ProjectStatusBadge status={project.status} />
+                      </div>
+                    </div>
+
+                    <div className="overflow-x-auto">
+                      <table className="min-w-full text-sm">
+                        <thead>
+                          <tr className="bg-gray-100">
+                            <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">Évaluateur</th>
+                            {criteria.map(criterion => (
+                              <th key={criterion.id} className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">
+                                {criterion.name}
+                                <span className="block font-normal normal-case text-gray-400">max {criterion.maxScore}</span>
+                              </th>
+                            ))}
+                            <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">Total</th>
+                            <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">Recommandation</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {projectEvals.length === 0 ? (
+                            <tr>
+                              <td colSpan={criteria.length + 3} className="px-4 py-3 text-center text-sm text-gray-500">
+                                Aucune évaluation reçue pour le moment.
+                              </td>
+                            </tr>
+                          ) : (
+                            projectEvals.map(evaluation => (
+                              <tr key={evaluation.id} className="border-t border-gray-100 hover:bg-gray-50">
+                                <td className="px-4 py-2 text-gray-900">{evaluatorName(evaluation.evaluator_id)}</td>
+                                {criteria.map(criterion => {
+                                  const score = evaluation.evaluation_scores?.[criterion.id];
+                                  const comment = evaluation.evaluation_comments?.[criterion.id];
+                                  return (
+                                    <td key={criterion.id} className="px-4 py-2 text-gray-700" title={comment || ''}>
+                                      {score !== undefined ? `${score}/${criterion.maxScore}` : 'N/A'}
+                                    </td>
+                                  );
+                                })}
+                                <td className="px-4 py-2 font-medium text-gray-900">
+                                  {evaluation.total_score !== null ? Number(evaluation.total_score).toFixed(1) : 'N/A'}
+                                </td>
+                                <td className="px-4 py-2 text-gray-700">
+                                  {evaluation.recommended_status === 'selected' ? 'Sélectionné' :
+                                   evaluation.recommended_status === 'pre_selected' ? 'Présélectionné' :
+                                   evaluation.recommended_status === 'rejected' ? 'Rejeté' : 'N/A'}
+                                </td>
+                              </tr>
+                            ))
+                          )}
+                          {/* Ligne des moyennes consolidées */}
+                          <tr className="border-t border-gray-200 bg-blue-50">
+                            <td className="px-4 py-2 font-medium text-gray-900">Moyenne consolidée</td>
+                            {criteria.map(criterion => {
+                              const average = project.averageEvaluationScores?.[criterion.id];
+                              return (
+                                <td key={criterion.id} className="px-4 py-2 font-medium text-gray-900">
+                                  {average !== undefined ? Number(average).toFixed(1) : 'N/A'}
+                                </td>
+                              );
+                            })}
+                            <td className="px-4 py-2 font-bold text-gray-900">
+                              {project.averageEvaluationScore !== undefined ? `${Math.round(Number(project.averageEvaluationScore))}%` : 'N/A'}
+                            </td>
+                            <td className="px-4 py-2 text-gray-500">—</td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                );
+              })}
+              {activeEvaluators.length === 0 && filteredProjects.length > 0 && (
+                <p className="text-sm text-gray-500">
+                  Aucune évaluation enregistrée sur les dossiers filtrés.
+                </p>
+              )}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+};
+
+export default EvaluationReportsPage;
