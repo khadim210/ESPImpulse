@@ -40,6 +40,7 @@ import { ProjectStatusService } from '../../services/projectStatusService';
 import { getAccessiblePrograms } from '../../hooks/useFilteredProjects';
 import { ProjectEvaluatorAssignmentService } from '../../services/projectEvaluatorAssignmentService';
 import { ProjectEvaluationService, ProjectEvaluation } from '../../services/projectEvaluationService';
+import { generateIndividualEvaluationReport } from '../../utils/individualEvaluationReport';
 
 const EvaluationPage: React.FC = () => {
   const { user } = useAuthStore();
@@ -1455,6 +1456,34 @@ const EvaluationPage: React.FC = () => {
                                       <p>Votre score: {myEvaluation.total_score}%</p>
                                     )}
                                     <p className="italic mt-2">Les champs ci-contre sont pré-remplis avec vos valeurs. Vous pouvez les modifier si nécessaire.</p>
+                                  </div>
+                                  <div className="mt-3">
+                                    <Button
+                                      type="button"
+                                      variant="outline"
+                                      size="sm"
+                                      disabled={isGeneratingReport}
+                                      onClick={async () => {
+                                        if (!program) return;
+                                        setIsGeneratingReport(true);
+                                        try {
+                                          await generateIndividualEvaluationReport(
+                                            selectedProject,
+                                            program,
+                                            partners.find(p => p.id === program.partnerId) || null,
+                                            myEvaluation,
+                                            true
+                                          );
+                                        } catch (error) {
+                                          console.error('Erreur lors du téléchargement du rapport individuel:', error);
+                                        } finally {
+                                          setIsGeneratingReport(false);
+                                        }
+                                      }}
+                                    >
+                                      <FileText className="h-4 w-4 mr-2" />
+                                      Télécharger mon rapport (PDF)
+                                    </Button>
                                   </div>
                                 </div>
                               )}

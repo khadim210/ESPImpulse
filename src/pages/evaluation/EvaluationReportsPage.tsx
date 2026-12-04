@@ -21,6 +21,7 @@ import {
   Gauge
 } from 'lucide-react';
 import { ProjectEvaluationService, ProjectEvaluation } from '../../services/projectEvaluationService';
+import { anonymizeEvaluator } from '../../utils/evaluatorAnonymizer';
 
 interface ReportFilters {
   partnerId: string;
@@ -34,7 +35,6 @@ const EvaluationReportsPage: React.FC = () => {
   const { checkPermission } = usePermissions();
   const { projects, fetchProjects } = useProjectStore();
   const { programs, partners, fetchPrograms, fetchPartners } = useProgramStore();
-  const { users, fetchUsers } = useUserManagementStore();
 
   const [filters, setFilters] = useState<ReportFilters>({
     partnerId: 'all',
@@ -63,7 +63,7 @@ const EvaluationReportsPage: React.FC = () => {
       setIsLoading(true);
       setLoadError(null);
       try {
-        await Promise.all([fetchProjects(), fetchPrograms(), fetchPartners(), fetchUsers()]);
+        await Promise.all([fetchProjects(), fetchPrograms(), fetchPartners()]);
         const data = await ProjectEvaluationService.listAll();
         if (!cancelled) setEvaluations(data);
       } catch (error) {
@@ -78,8 +78,7 @@ const EvaluationReportsPage: React.FC = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const evaluatorName = (evaluatorId: string) =>
-    users.find(u => u.id === evaluatorId)?.name || 'Évaluateur inconnu';
+  const evaluatorLabel = (evaluatorId: string) => anonymizeEvaluator(evaluatorId);
 
   const relevantPrograms = useMemo(() => {
     if (filters.partnerId === 'all') return programs;
@@ -174,7 +173,7 @@ const EvaluationReportsPage: React.FC = () => {
         projectEvals.forEach(evaluation => {
           const row: Record<string, unknown> = {
             'Projet': project.title,
-            'Évaluateur': evaluatorName(evaluation.evaluator_id),
+            'Évaluateur': evaluatorLabel(evaluation.evaluator_id),
             'Score total': evaluation.total_score !== null ? evaluation.total_score : 'N/A',
             'Recommandation': evaluation.recommended_status || 'N/A',
             'Date': evaluation.submitted_at ? new Date(evaluation.submitted_at).toLocaleDateString('fr-FR') : 'N/A'
@@ -249,15 +248,6 @@ const EvaluationReportsPage: React.FC = () => {
       setIsExporting(false);
     }
   };
-
-  // Liste unique des évaluateurs présents sur les dossiers filtrés
-  const activeEvaluators = useMemo(() => {
-    const ids = new Set<string>();
-    filteredProjects.forEach(project => {
-      (evaluationsByProject[project.id] || []).forEach(e => ids.add(e.evaluator_id));
-    });
-    return Array.from(ids);
-  }, [filteredProjects, evaluationsByProject]);
 
   return (
     <div className="space-y-6">
@@ -477,7 +467,7 @@ const EvaluationReportsPage: React.FC = () => {
                           ) : (
                             projectEvals.map(evaluation => (
                               <tr key={evaluation.id} className="border-t border-gray-100 hover:bg-gray-50">
-                                <td className="px-4 py-2 text-gray-900">{evaluatorName(evaluation.evaluator_id)}</td>
+                                <td className="px-4 py-2 text-gray-900">{evaluatorLabel(evaluation.evaluator_id)}</td>
                                 {criteria.map(criterion => {
                                   const score = evaluation.evaluation_scores?.[criterion.id];
                                   const comment = evaluation.evaluation_comments?.[criterion.id];
@@ -520,11 +510,6 @@ const EvaluationReportsPage: React.FC = () => {
                   </div>
                 );
               })}
-              {activeEvaluators.length === 0 && filteredProjects.length > 0 && (
-                <p className="text-sm text-gray-500">
-                  Aucune évaluation enregistrée sur les dossiers filtrés.
-                </p>
-              )}
             </div>
           )}
         </CardContent>
