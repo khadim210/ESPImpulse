@@ -2,10 +2,11 @@
 
 ## Product intent & audience
 
-- Admin/dashboard application with program management, project evaluation workflow, and user management
+- Admin/dashboard app: program management, project evaluation workflow, user management
 - Key routes: `/dashboard/users` (user CRUD), evaluation page, submissions page
-- Core domain: programs → projects → submissions → evaluations; evaluators assigned per program
-- Audience: administrators managing users/programs and evaluators scoring assigned projects
+- Domain: programs → projects → submissions → evaluations; program_evaluators table assigns evaluators per program; `min_evaluations` column exists on programs (default 1)
+- Audience: admins/managers configuring and reviewing evaluations; evaluators scoring assigned projects
+- New requested features (analysis/planning stage, not yet implemented): "Préparation - Évaluation" submenu (per-submission evaluator assignment from program's evaluator pool, per-program min-evaluations setting, filters incl. partner) and "Rapports Évaluations" submenu (mini dashboard + cross-table scores by criterion × evaluator per submission, filters, export) — both restricted to admin/manager
 
 ## Brand personality & voice
 
@@ -14,44 +15,35 @@
 
 ## Visual design & UX direction
 
-- Dashboard layout; users list/table with avatar + name identity block, responsive columns
-- Program editing uses a modal with tabs; tab order includes "Désignation des évaluateurs" just before "Prompt IA"
-- Evaluator designation tab: list of users with "Évaluateur" role, each with "Désigner"/"Retirer" toggle button
-- Edit action opens modal "Modifier l'utilisateur"; identity block clickable and keyboard-accessible
-- Table columns responsive (proportional width with min/max), organisation cell wraps long strings
-- Evaluation page: must evolve to support individual evaluator views + consolidated admin view with averages
+- Dashboard layout; users list/table with avatar + name identity block, responsive columns (proportional width, min/max); organisation cell wraps long strings
+- Program editing: modal with tabs; "Désignation des évaluateurs" tab just before "Prompt IA"; evaluator list with "Désigner"/"Retirer" toggle
+- Edit action opens modal "Modifier l'utilisateur"; identity block clickable + keyboard-accessible
+- Evaluation page to support individual evaluator views + consolidated admin view with averages
+- Planned UI: sidebar sub-tabs grouped under an "Évaluations" menu (desktop + mobile); submission rows with per-evaluator assignment toggles and "X affectés / minimum requis" indicator; reports as cross-tab table with consolidated averages row and Excel/PDF export reusing existing generators
 
 ## Decisions, constraints & rationale
 
-- Added "Désignation des évaluateurs" tab in program edit modal, positioned immediately before "Prompt IA"
-- New programs must be saved before evaluator designation is available
-- Evaluator access enforced by Supabase RLS: assigned evaluators see only projects from their assigned programs on both submissions and evaluation pages; unassigned/non-logged-in users see no projects
-- "Évaluateur" role integrated across user types, dropdowns, filters, and role/permissions management
-- Avatar + name clickable to open same edit modal as "Modifier" button, with keyboard support
-- Organisation column responsive (proportional + max + min) with automatic line wrapping
-- Stack: Vite + React (JSX), Tailwind CSS, React hooks, Lucide React icons, Supabase — no extra UI packages unless explicitly requested
+- "Désignation des évaluateurs" tab in program edit modal, before "Prompt IA"; programs must be saved before designation available
+- Evaluator access enforced by Supabase RLS: assigned evaluators see only projects of their programs; unassigned/non-logged-in users see none
+- "Évaluateur" role integrated across user types, dropdowns, filters, role/permissions management
+- Stack: Vite + React (JSX), Tailwind, hooks, Lucide icons, Supabase — no extra UI packages unless explicitly requested (per `.bolt/prompt` instructions)
 - Fixes verified to compile
 
-### Multiple-evaluation architecture (proposed direction, not yet implemented)
-- One individual evaluation per project–evaluator pair; no duplicate evaluation by same evaluator on same project
-- Each individual evaluation stores per-criterion scores, comments, recommendation, and submission date
-- Consolidated project-level averages computed from all individual evaluations: average per criterion, overall average, optionally score spread/variance
-- Consolidated averages stored at project level for traceability and performance
-- Admin/manager sees consolidated results + count of received evaluations + each evaluator's comments
-- Evaluators see and edit only their own individual evaluation (RLS enforcement)
-- Admin can configure minimum number of evaluations required before final decision
-- Requires DB schema changes, evaluation page UI split (individual vs. consolidated view), and result calculation logic
+### Multiple-evaluation architecture (proposed, partially in place)
+- One individual evaluation per project–evaluator pair with per-criterion scores, comments, recommendation, date; consolidated averages stored at project level (count + average already computed) — this part implemented
+- DB schema changes still pending for per-submission assignment
+
+### Evaluation feature plan (agreed direction, pending user validation)
+- New table `project_evaluator_assignments` (project + evaluator, unique, audit fields); writes via secure DB function, admin/manager only
+- 5 phases: (1) DB + RLS, (2) Préparation screen (filters partner → program → status; min-evaluations per program; per-submission assignment panel limited to program evaluators), (3) Rapports screen (mini dashboard: totals, % progress, submissions below threshold, global average; cross-tab; export), (4) navigation + two new permissions `evaluation.prepare`, `evaluation.reports` (default admin/manager), (5) coherence checks (evaluator page reflects per-dossier assignment, exports/averages unchanged, compile check)
+- Implementation order validated with user; awaiting go-ahead
+- Impact rule: min-evaluations is per-program (user confirmed); per-dossier assignment enforcement at save time is the main open product decision
 
 ## Open questions & assumptions
 
-- Assumed entire app UI in French based on labels and user communication
-- Unknown whether other dashboard sections exist beyond users, programs, submissions, evaluation
-- Unknown whether edit is always modal vs. page in other parts of the app
-- Role taxonomy includes at least "Évaluateur" and others; full set not yet confirmed
-- User creation form exists alongside modification; creation flow details not fully explored
-- Exact Supabase table/schema names for designations, programs, projects, submissions, evaluations not fully documented
-- Multiple-evaluation architecture is a recommended direction; implementation not started — schema migration, RLS policies, and UI changes TBD
-- Unknown how many evaluators are typically assigned per program/project
-- Unknown whether average calculation should be real-time or batch/computed-on-write
-- Unknown whether evaluators should see other evaluators' scores or remain fully blind
-- Unknown whether minimum-evaluations threshold is per-program or global setting
+- Blocking vs. warning for an evaluator not assigned to a dossier when saving an evaluation — user decision pending
+- Whether other dashboard sections exist beyond users, programs, submissions, evaluation
+- Modal vs. page for editing in other parts of the app; creation flow details unexplored
+- Full role taxonomy beyond "Évaluateur" not confirmed; exact Supabase schema names not fully documented
+- Typical number of evaluators per program/project; real-time vs. computed-on-write averages; whether evaluators see each other's scores (blind vs. visible); per-program vs. global min-evaluations threshold — per-program confirmed by user for this feature
+- Multiple-evaluation remaining work (schema migration, RLS policies, UI split) not started
