@@ -156,6 +156,34 @@ export class EmailService {
     });
   }
 
+  static async sendEvaluatorAssignmentNotification(
+    to: string,
+    evaluatorName: string,
+    projectName: string,
+    programName: string
+  ): Promise<{ success: boolean; error?: string }> {
+    return this.sendNotification({
+      to,
+      subject: `Nouveau dossier à évaluer : ${projectName}`,
+      html: `
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+          <h2 style="color: #2563eb;">Nouvelle affectation de dossier</h2>
+          <p>Bonjour ${evaluatorName},</p>
+          <p>Un nouveau dossier vous a été affecté pour évaluation sur la plateforme.</p>
+          <div style="background-color: #f3f4f6; padding: 15px; border-radius: 8px; margin: 20px 0;">
+            <p><strong>Dossier :</strong> ${projectName}</p>
+            <p><strong>Programme :</strong> ${programName}</p>
+          </div>
+          <p>Connectez-vous à votre espace pour consulter ce dossier et réaliser votre évaluation.</p>
+          <hr style="border: 1px solid #e5e7eb; margin: 20px 0;" />
+          <p style="color: #6b7280; font-size: 14px;">
+            Cet email a été envoyé automatiquement. Merci de ne pas y répondre.
+          </p>
+        </div>
+      `,
+    });
+  }
+
   static async sendDocumentRequestNotification(
     to: string,
     submitterName: string,

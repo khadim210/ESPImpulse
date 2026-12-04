@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { ProgramEvaluatorService, type ProgramEvaluatorAssignment } from '../../services/programEvaluatorService';
 import { ProjectEvaluatorAssignmentService, type ProjectEvaluatorAssignment } from '../../services/projectEvaluatorAssignmentService';
+import { EmailService } from '../../services/emailService';
 
 const EvaluationPreparationPage: React.FC = () => {
   const { user } = useAuthStore();
@@ -177,6 +178,7 @@ const EvaluationPreparationPage: React.FC = () => {
         await ProjectEvaluatorAssignmentService.unassign(existing.id);
       } else {
         await ProjectEvaluatorAssignmentService.assign(project.id, evaluatorId);
+        await notifyEvaluator(project.id, evaluatorId);
       }
       await loadAssignments();
     } catch (error: any) {
@@ -187,6 +189,33 @@ const EvaluationPreparationPage: React.FC = () => {
       });
     } finally {
       setActionInProgress(null);
+    }
+  };
+
+  // L'envoi d'email ne doit jamais bloquer l'affectation : en cas d'échec,
+  // on journalise et on signale discrètement, sans annuler l'affectation.
+  const notifyEvaluator = async (projectId: string, evaluatorId: string) => {
+    try {
+      const evaluator = users.find(u => u.id === evaluatorId);
+      if (!evaluator?.email) return;
+      const project = projects.find(p => p.id === projectId);
+      if (!project) return;
+      const program = programs.find(p => p.id === project.programId);
+      const result = await EmailService.sendEvaluatorAssignmentNotification(
+        evaluator.email,
+        evaluator.name,
+        project.title,
+        program?.name || 'Programme inconnu'
+      );
+      if (!result.success) {
+        console.error('Échec de l\'envoi de l\'email d\'affectation:', result.error);
+        setMessage({
+          type: 'error',
+          text: 'Dossier affecté, mais l\'envoi de l\'email de notification a échoué.'
+        });
+      }
+    } catch (error) {
+      console.error('Erreur lors de l\'envoi de l\'email d\'affectation:', error);
     }
   };
 
