@@ -31,6 +31,7 @@ export type Permission =
   | 'parameters.view'
   | 'parameters.edit'
   | 'status_history.view'
+  | 'login_history.view'
   | 'profile.view'
   | 'profile.edit';
 
@@ -158,6 +159,13 @@ const defaultPermissionGroups: PermissionGroup[] = [
     ]
   },
   {
+    id: 'login_history',
+    name: 'Historique des connexions',
+    permissions: [
+      { id: 'login_history.view', name: 'Voir l\'historique des connexions', description: 'Consulter l\'historique des connexions à la plateforme' }
+    ]
+  },
+  {
     id: 'profile',
     name: 'Profil',
     permissions: [
@@ -181,6 +189,7 @@ const defaultRolePermissions: RolePermissions = {
     'users.view', 'users.create', 'users.edit', 'users.delete',
     'parameters.view', 'parameters.edit',
     'status_history.view',
+    'login_history.view',
     'profile.view', 'profile.edit'
   ],
   manager: [

@@ -34,6 +34,7 @@ import ParametersPage from './pages/admin/ParametersPage';
 import ProgramManagementPage from './pages/admin/ProgramManagementPage';
 import PartnerManagementPage from './pages/admin/PartnerManagementPage';
 import StatusHistoryPage from './pages/admin/StatusHistoryPage';
+import LoginHistoryPage from './pages/admin/LoginHistoryPage';
 import UserManualPage from './pages/admin/UserManualPage';
 import ActivitySectorsPage from './pages/admin/ActivitySectorsPage';
 
@@ -169,6 +170,7 @@ function App() {
             <Route path="parameters" element={<ParametersPage />} />
             <Route path="activity-sectors" element={<ActivitySectorsPage />} />
             <Route path="status-history" element={<StatusHistoryPage />} />
+            <Route path="login-history" element={<LoginHistoryPage />} />
             <Route path="user-manual" element={<UserManualPage />} />
           </Route>
         

@@ -21,6 +21,7 @@ import {
   Building,
   ClipboardCheck,
   History,
+  LogIn,
   BookOpen,
   Briefcase,
   Sliders,
@@ -224,6 +225,9 @@ const DashboardLayout: React.FC = () => {
                   {checkPermission('status_history.view') && (
                     <SubNavItem to="/dashboard/status-history" icon={<History />} label="Historique des statuts" onClick={() => setSidebarOpen(false)} />
                   )}
+                  {checkPermission('login_history.view') && (
+                    <SubNavItem to="/dashboard/login-history" icon={<LogIn />} label="Historique des connexions" onClick={() => setSidebarOpen(false)} />
+                  )}
                   <SubNavItem to="/dashboard/user-manual" icon={<BookOpen />} label="Manuel Utilisateur" onClick={() => setSidebarOpen(false)} />
                 </NavSubMenu>
               )}
@@ -319,6 +323,9 @@ const DashboardLayout: React.FC = () => {
                     )}
                     {checkPermission('status_history.view') && (
                       <SubNavItem to="/dashboard/status-history" icon={<History />} label="Historique des statuts" />
+                    )}
+                    {checkPermission('login_history.view') && (
+                      <SubNavItem to="/dashboard/login-history" icon={<LogIn />} label="Historique des connexions" />
                     )}
                     <SubNavItem to="/dashboard/user-manual" icon={<BookOpen />} label="Manuel Utilisateur" />
                   </NavSubMenu>

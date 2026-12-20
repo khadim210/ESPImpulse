@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { AuthService, UserService } from '../services/supabaseService';
+import { LoginHistoryService } from '../services/loginHistoryService';
 import type { SupabaseUser } from '../services/supabaseService';
 
 export type UserRole = 'admin' | 'partner' | 'manager' | 'submitter' | 'evaluator';
@@ -61,6 +62,8 @@ export const useAuthStore = create<AuthState>()(
           
           const user = convertSupabaseUser(userProfile);
           const token = authData.session?.access_token || '';
+          
+          LoginHistoryService.recordLogin();
           
           set({ user, isAuthenticated: true, token });
           return true;
