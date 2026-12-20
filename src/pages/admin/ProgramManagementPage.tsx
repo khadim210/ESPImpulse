@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Formik, Form, Field, ErrorMessage, FieldArray } from 'formik';
 import * as Yup from 'yup';
-import { Plus, CreditCard as Edit, Trash2, Save, Settings, CheckCircle, ListChecks, Bot, GripVertical, Users, Calendar, Target, FileText, Lock, Unlock, Copy, AlertTriangle, UserCheck, Search } from 'lucide-react';
+import { Plus, CreditCard as Edit, Trash2, Save, Settings, CheckCircle, ListChecks, Bot, GripVertical, Users, Calendar, Target, FileText, Lock, Unlock, Copy, AlertTriangle, UserCheck, Search, Printer } from 'lucide-react';
 import { ProgramEvaluatorService, ProgramEvaluatorAssignment } from '../../services/programEvaluatorService';
 import Button from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
@@ -12,6 +12,7 @@ import { useUserManagementStore } from '../../stores/userManagementStore';
 import { useAuthStore } from '../../stores/authStore';
 import { getPublicSubmissionUrl } from '../../utils/url';
 import { formatCurrency } from '../../utils/currency';
+import { generateEvaluatorAssignmentReport } from '../../utils/evaluatorAssignmentReport';
 
 const programSchema = Yup.object().shape({
   name: Yup.string().required('Le nom du programme est requis'),
@@ -49,6 +50,7 @@ const ProgramManagementPage: React.FC = () => {
   const [showDuplicatesModal, setShowDuplicatesModal] = useState(false);
   const [evaluatorAssignments, setEvaluatorAssignments] = useState<ProgramEvaluatorAssignment[]>([]);
   const [evaluatorSearch, setEvaluatorSearch] = useState('');
+  const [isPrintingEvaluators, setIsPrintingEvaluators] = useState(false);
 
   const {
     programs,
@@ -81,6 +83,12 @@ const ProgramManagementPage: React.FC = () => {
     return evaluator.name.toLowerCase().includes(search) || evaluator.email.toLowerCase().includes(search);
   });
 
+  const selectedEvaluators = editingProgram
+    ? evaluators.filter(evaluator => evaluatorAssignments.some(
+        assignment => assignment.program_id === editingProgram.id && assignment.evaluator_id === evaluator.id
+      ))
+    : [];
+
   const loadEvaluatorAssignments = async () => {
     try {
       setEvaluatorAssignments(await ProgramEvaluatorService.listAll());
@@ -92,6 +100,20 @@ const ProgramManagementPage: React.FC = () => {
   useEffect(() => {
     loadEvaluatorAssignments();
   }, []);
+
+  const handlePrintSelectedEvaluators = async () => {
+    if (!editingProgram || selectedEvaluators.length === 0) return;
+
+    setIsPrintingEvaluators(true);
+    try {
+      await generateEvaluatorAssignmentReport(editingProgram.name, selectedEvaluators);
+    } catch (error) {
+      console.error('Erreur lors de la génération de la liste des évaluateurs:', error);
+      alert('Impossible de générer le PDF des évaluateurs.');
+    } finally {
+      setIsPrintingEvaluators(false);
+    }
+  };
 
   const handleCreateProgram = async (values: any) => {
     try {
@@ -1101,6 +1123,22 @@ const ProgramManagementPage: React.FC = () => {
 
                           {editingProgram && (
                             <>
+                              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+                                <p className="text-sm text-gray-600">
+                                  {selectedEvaluators.length} évaluateur(s) désigné(s) pour ce programme
+                                </p>
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  size="sm"
+                                  isLoading={isPrintingEvaluators}
+                                  disabled={selectedEvaluators.length === 0}
+                                  onClick={handlePrintSelectedEvaluators}
+                                  leftIcon={<Printer className="h-4 w-4" />}
+                                >
+                                  Imprimer la liste PDF
+                                </Button>
+                              </div>
                               {evaluators.length > 0 && (
                                 <div className="relative mb-4">
                                   <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
