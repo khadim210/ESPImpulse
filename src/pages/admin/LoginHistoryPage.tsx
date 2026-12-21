@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { usePermissions } from '../../hooks/usePermissions';
 import { Card, CardHeader, CardTitle, CardContent } from '../../components/ui/Card';
 import Button from '../../components/ui/Button';
-import { LogIn, Download, FileText, Search } from 'lucide-react';
+import { LogIn, Download, FileText, Search, Calendar, X } from 'lucide-react';
 import { LoginHistoryService, LoginHistoryEntry } from '../../services/loginHistoryService';
 
 const LoginHistoryPage: React.FC = () => {
@@ -11,6 +11,8 @@ const LoginHistoryPage: React.FC = () => {
   const [filteredHistory, setFilteredHistory] = useState<LoginHistoryEntry[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
+  const [startDate, setStartDate] = useState('');
+  const [endDate, setEndDate] = useState('');
   const [isExportingPdf, setIsExportingPdf] = useState(false);
 
   useEffect(() => {
@@ -22,7 +24,7 @@ const LoginHistoryPage: React.FC = () => {
 
   useEffect(() => {
     applyFilters();
-  }, [searchTerm, history]);
+  }, [searchTerm, startDate, endDate, history]);
 
   const loadHistory = async () => {
     setIsLoading(true);
@@ -45,6 +47,18 @@ const LoginHistoryPage: React.FC = () => {
           entry.email?.toLowerCase().includes(searchTerm.toLowerCase()) ||
           entry.userName?.toLowerCase().includes(searchTerm.toLowerCase())
       );
+    }
+
+    if (startDate) {
+      const start = new Date(startDate);
+      start.setHours(0, 0, 0, 0);
+      filtered = filtered.filter((entry) => new Date(entry.createdAt) >= start);
+    }
+
+    if (endDate) {
+      const end = new Date(endDate);
+      end.setHours(23, 59, 59, 999);
+      filtered = filtered.filter((entry) => new Date(entry.createdAt) <= end);
     }
 
     setFilteredHistory(filtered);
@@ -188,6 +202,53 @@ const LoginHistoryPage: React.FC = () => {
                 <FileText className="w-4 h-4 mr-2" />
                 PDF
               </Button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                <Calendar className="inline w-4 h-4 mr-1" />
+                Date de début
+              </label>
+              <input
+                type="date"
+                value={startDate}
+                max={endDate || undefined}
+                onChange={(e) => setStartDate(e.target.value)}
+                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                <Calendar className="inline w-4 h-4 mr-1" />
+                Date de fin
+              </label>
+              <input
+                type="date"
+                value={endDate}
+                min={startDate || undefined}
+                onChange={(e) => setEndDate(e.target.value)}
+                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
+            </div>
+
+            <div className="flex items-end">
+              {(startDate || endDate || searchTerm) && (
+                <Button
+                  onClick={() => {
+                    setStartDate('');
+                    setEndDate('');
+                    setSearchTerm('');
+                  }}
+                  variant="outline"
+                  size="sm"
+                >
+                  <X className="w-4 h-4 mr-2" />
+                  Réinitialiser les filtres
+                </Button>
+              )}
             </div>
           </div>
         </CardContent>
