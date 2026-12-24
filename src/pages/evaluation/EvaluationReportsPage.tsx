@@ -521,6 +521,17 @@ const EvaluationReportsPage: React.FC = () => {
                         </p>
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
+                        {filteredProjects[0]?.id === project.id && (
+                          <Button
+                            variant="primary"
+                            size="sm"
+                            onClick={handleExportPDF}
+                            disabled={isExporting || filteredProjects.length === 0}
+                            leftIcon={<Printer className="h-4 w-4" />}
+                          >
+                            Exporter tous les rapports
+                          </Button>
+                        )}
                         {covered >= min ? (
                           <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800">
                             <CheckCircle2 className="h-3 w-3 mr-1" />
