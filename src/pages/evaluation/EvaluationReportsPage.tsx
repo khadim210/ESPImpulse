@@ -140,57 +140,173 @@ const EvaluationReportsPage: React.FC = () => {
   const handleExportExcel = async () => {
     setIsExporting(true);
     try {
-      const XLSX = await import('xlsx');
+      const XLSX = await import('xlsx-js-style');
       const wb = XLSX.utils.book_new();
+      const reportDate = new Date().toLocaleDateString('fr-FR');
+      const green = '006633';
+      const darkGreen = '004D26';
+      const lightGreen = 'E2F0D9';
+      const borderColor = 'B7C9BC';
+      const white = 'FFFFFF';
+      const gray = 'F3F6F4';
 
-      // Feuille 1 : synthèse par dossier
-      const summaryData = filteredProjects.map(project => {
-        const program = programs.find(p => p.id === project.programId);
-        const projectEvals = (evaluationsByProject[project.id] || []).filter(e => e.submitted_at);
-        const row: Record<string, unknown> = {
-          'Titre': project.title,
-          'Programme': program?.name || 'N/A',
-          'Statut': project.status,
-          'Nb évaluateurs affectés': (evaluationsByProject[project.id] ? projectEvals.length : projectEvals.length),
-          'Nb évaluations reçues': projectEvals.length,
-          'Score moyen (%)': project.averageEvaluationScore !== undefined ? Math.round(Number(project.averageEvaluationScore)) : 'N/A'
-        };
-        program?.evaluationCriteria?.forEach(criterion => {
-          const average = project.averageEvaluationScores?.[criterion.id];
-          row[`Moyenne - ${criterion.name}`] = average !== undefined ? Number(average).toFixed(1) : 'N/A';
-        });
-        return row;
+      const baseStyle = {
+        font: { name: 'Calibri', sz: 11, color: { rgb: '1F2937' } },
+        alignment: { vertical: 'center', wrapText: true },
+        border: {
+          top: { style: 'thin', color: { rgb: borderColor } },
+          bottom: { style: 'thin', color: { rgb: borderColor } },
+          left: { style: 'thin', color: { rgb: borderColor } },
+          right: { style: 'thin', color: { rgb: borderColor } }
+        }
+      };
+      const headerStyle = {
+        ...baseStyle,
+        font: { name: 'Calibri', sz: 10, bold: true, color: { rgb: white } },
+        fill: { patternType: 'solid', fgColor: { rgb: darkGreen } },
+        alignment: { horizontal: 'center', vertical: 'center', wrapText: true }
+      };
+      const titleStyle = {
+        font: { name: 'Calibri', sz: 16, bold: true, color: { rgb: white } },
+        fill: { patternType: 'solid', fgColor: { rgb: green } },
+        alignment: { horizontal: 'left', vertical: 'center' }
+      };
+      const subtitleStyle = {
+        font: { name: 'Calibri', sz: 10, italic: true, color: { rgb: white } },
+        fill: { patternType: 'solid', fgColor: { rgb: green } },
+        alignment: { horizontal: 'left', vertical: 'center' }
+      };
+
+      const styledCell = (value: unknown, style = baseStyle) => ({
+        v: value ?? 'N/A',
+        t: typeof value === 'number' ? 'n' : 's',
+        s: style
       });
 
-      const wsSummary = XLSX.utils.json_to_sheet(summaryData);
+      const rankedProjects = [...filteredProjects].sort((a, b) =>
+        Number(b.averageEvaluationScore ?? -1) - Number(a.averageEvaluationScore ?? -1)
+      );
+      const criteria = programs
+        .filter(program => rankedProjects.some(project => project.programId === program.id))
+        .flatMap(program => program.evaluationCriteria || [])
+        .filter((criterion, index, all) => all.findIndex(item => item.id === criterion.id) === index);
+      const summaryHeader = [
+        'Rang',
+        'Titre',
+        'Programme',
+        'Statut',
+        'Nb évaluateurs affectés',
+        'Nb évaluations reçues',
+        'Score moyen (%)',
+        ...criteria.map(criterion => `Moyenne - ${criterion.name} (/${criterion.maxScore})`)
+      ];
+      const summaryRows = [
+        [
+          styledCell('Classement des projets évalués', titleStyle),
+          ...Array(summaryHeader.length - 1).fill(styledCell('', titleStyle))
+        ],
+        [
+          styledCell(`Fonds Compétitif d’Impulsion à la Recherche (FIRE) — Session ${new Date().getFullYear()}`, subtitleStyle),
+          ...Array(summaryHeader.length - 2).fill(styledCell('', subtitleStyle)),
+          styledCell(`Rapport du ${reportDate}`, subtitleStyle)
+        ],
+        Array(summaryHeader.length).fill(styledCell('', { fill: { patternType: 'solid', fgColor: { rgb: white } } })),
+        summaryHeader.map(header => styledCell(header, headerStyle)),
+        ...rankedProjects.map((project, index) => {
+          const program = programs.find(item => item.id === project.programId);
+          const projectEvals = (evaluationsByProject[project.id] || []).filter(evaluation => evaluation.submitted_at);
+          const score = project.averageEvaluationScore !== undefined ? Number(project.averageEvaluationScore) : null;
+          const rowStyle = { ...baseStyle, fill: { patternType: 'solid', fgColor: { rgb: index % 2 === 0 ? lightGreen : white } } };
+          const scoreStyle = {
+            ...rowStyle,
+            font: { ...rowStyle.font, bold: true },
+            fill: {
+              patternType: 'solid',
+              fgColor: { rgb: score === null ? gray : score >= 80 ? 'C6E0B4' : score >= 60 ? 'FFE699' : 'F4B084' }
+            },
+            alignment: { horizontal: 'center', vertical: 'center' }
+          };
+          return [
+            styledCell(index + 1, { ...rowStyle, alignment: { horizontal: 'center', vertical: 'center' } }),
+            styledCell(project.title, rowStyle),
+            styledCell(program?.name || 'N/A', rowStyle),
+            styledCell(project.status, { ...rowStyle, font: { ...rowStyle.font, bold: true, color: { rgb: '006100' } } }),
+            styledCell(project.evaluationCount ?? projectEvals.length, { ...rowStyle, alignment: { horizontal: 'center', vertical: 'center' } }),
+            styledCell(projectEvals.length, { ...rowStyle, alignment: { horizontal: 'center', vertical: 'center' } }),
+            styledCell(score !== null ? Number(score.toFixed(1)) : 'N/A', scoreStyle),
+            ...criteria.map(criterion => {
+              const average = project.averageEvaluationScores?.[criterion.id];
+              return styledCell(average !== undefined ? Number(Number(average).toFixed(1)) : 'N/A', { ...rowStyle, alignment: { horizontal: 'center', vertical: 'center' } });
+            })
+          ];
+        })
+      ];
+      const wsSummary = XLSX.utils.aoa_to_sheet(summaryRows);
+      const lastSummaryColumn = XLSX.utils.encode_col(summaryHeader.length - 1);
+      wsSummary['!merges'] = [
+        { s: { r: 0, c: 0 }, e: { r: 0, c: summaryHeader.length - 1 } },
+        { s: { r: 1, c: 0 }, e: { r: 1, c: Math.max(0, summaryHeader.length - 3) } }
+      ];
+      wsSummary['!cols'] = [
+        { wch: 8 }, { wch: 42 }, { wch: 34 }, { wch: 16 }, { wch: 18 }, { wch: 18 }, { wch: 15 },
+        ...criteria.map(() => ({ wch: 20 }))
+      ];
+      wsSummary['!rows'] = [{ hpt: 30 }, { hpt: 22 }, { hpt: 8 }, { hpt: 46 }];
+      wsSummary['!autofilter'] = { ref: `A4:${lastSummaryColumn}${summaryRows.length}` };
+      wsSummary['!freeze'] = { xSplit: 0, ySplit: 4 };
       XLSX.utils.book_append_sheet(wb, wsSummary, 'Synthese par dossier');
 
-      // Feuille 2 : détail par évaluateur et par critère
-      const detailData: Record<string, unknown>[] = [];
-      filteredProjects.forEach(project => {
-        const program = programs.find(p => p.id === project.programId);
-        const projectEvals = (evaluationsByProject[project.id] || []).filter(e => e.submitted_at);
-        projectEvals.forEach(evaluation => {
-          const row: Record<string, unknown> = {
-            'Projet': project.title,
-            'Évaluateur': evaluatorLabel(evaluation.evaluator_id),
-            'Score total': evaluation.total_score !== null ? evaluation.total_score : 'N/A',
-            'Recommandation': evaluation.recommended_status || 'N/A',
-            'Date': evaluation.submitted_at ? new Date(evaluation.submitted_at).toLocaleDateString('fr-FR') : 'N/A'
-          };
-          program?.evaluationCriteria?.forEach(criterion => {
-            const score = evaluation.evaluation_scores?.[criterion.id];
-            row[criterion.name] = score !== undefined ? `${score}/${criterion.maxScore}` : 'N/A';
-          });
-          detailData.push(row);
+      const detailHeader = [
+        'Projet',
+        'Programme',
+        'Évaluateur anonymisé',
+        'Date',
+        'Score total',
+        'Recommandation',
+        ...criteria.map(criterion => `Score - ${criterion.name}`),
+        'Commentaire général',
+        ...criteria.map(criterion => `Commentaire - ${criterion.name}`)
+      ];
+      const detailRows = [
+        [styledCell('Détail par évaluateur', titleStyle), ...Array(detailHeader.length - 1).fill(styledCell('', titleStyle))],
+        [styledCell(`Rapport du ${reportDate}`, subtitleStyle), ...Array(detailHeader.length - 1).fill(styledCell('', subtitleStyle))],
+        detailHeader.map(header => styledCell(header, headerStyle))
+      ];
+      rankedProjects.forEach(project => {
+        const program = programs.find(item => item.id === project.programId);
+        const projectEvals = (evaluationsByProject[project.id] || []).filter(evaluation => evaluation.submitted_at);
+        projectEvals.forEach((evaluation, index) => {
+          const rowStyle = { ...baseStyle, fill: { patternType: 'solid', fgColor: { rgb: index % 2 === 0 ? lightGreen : white } } };
+          detailRows.push([
+            styledCell(project.title, rowStyle),
+            styledCell(program?.name || 'N/A', rowStyle),
+            styledCell(evaluatorLabel(evaluation.evaluator_id), rowStyle),
+            styledCell(evaluation.submitted_at ? new Date(evaluation.submitted_at).toLocaleDateString('fr-FR') : 'N/A', rowStyle),
+            styledCell(evaluation.total_score !== null ? Number(Number(evaluation.total_score).toFixed(1)) : 'N/A', rowStyle),
+            styledCell(evaluation.recommended_status || 'N/A', rowStyle),
+            ...criteria.map(criterion => {
+              const score = evaluation.evaluation_scores?.[criterion.id];
+              return styledCell(score !== undefined ? `${score}/${criterion.maxScore}` : 'N/A', rowStyle);
+            }),
+            styledCell(evaluation.evaluation_notes || 'Aucun commentaire', rowStyle),
+            ...criteria.map(criterion => styledCell(evaluation.evaluation_comments?.[criterion.id] || 'Aucun commentaire', rowStyle))
+          ]);
         });
       });
+      const wsDetail = XLSX.utils.aoa_to_sheet(detailRows);
+      wsDetail['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: detailHeader.length - 1 } }, { s: { r: 1, c: 0 }, e: { r: 1, c: detailHeader.length - 1 } }];
+      wsDetail['!cols'] = [{ wch: 38 }, { wch: 30 }, { wch: 24 }, { wch: 14 }, { wch: 14 }, { wch: 18 }, ...criteria.map(() => ({ wch: 18 })), { wch: 42 }, ...criteria.map(() => ({ wch: 42 }))];
+      wsDetail['!rows'] = [{ hpt: 28 }, { hpt: 20 }, { hpt: 42 }];
+      wsDetail['!autofilter'] = { ref: `A3:${XLSX.utils.encode_col(detailHeader.length - 1)}${detailRows.length}` };
+      wsDetail['!freeze'] = { xSplit: 0, ySplit: 3 };
+      XLSX.utils.book_append_sheet(wb, wsDetail, 'Detail par evaluateur');
 
-      if (detailData.length > 0) {
-        const wsDetail = XLSX.utils.json_to_sheet(detailData);
-        XLSX.utils.book_append_sheet(wb, wsDetail, 'Detail par evaluateur');
-      }
-
+      wb.Props = {
+        Title: 'Classement des projets évalués',
+        Subject: 'Rapport des évaluations',
+        Author: 'Plateforme Woluma',
+        Company: 'ESP — UCAD'
+      };
       XLSX.writeFile(wb, `Rapports_Evaluations_${new Date().toISOString().split('T')[0]}.xlsx`);
     } finally {
       setIsExporting(false);
