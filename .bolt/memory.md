@@ -6,7 +6,7 @@
 - Key routes: `/dashboard/users` (user CRUD), evaluation page, submissions page, settings pages (statut history, connection history)
 - Domain: programs → projects → submissions → evaluations; program_evaluators assigns evaluators per program; `min_evaluations` per program (default 1)
 - Audience: admins/managers configuring and reviewing; evaluators scoring assigned projects
-- Rapports features: anonymized individual evaluation reports and evaluator PDF download
+- Rapports features: anonymized individual evaluation reports, evaluator PDF download, admin Excel/PDF exports
 
 ## Brand personality & voice
 
@@ -19,31 +19,25 @@
 - Program editing: modal with tabs; "Désignation des évaluateurs" tab before "Prompt IA"; "Désigner"/"Retirer" toggle
 - Edit opens modal "Modifier l'utilisateur"; identity block clickable + keyboard-accessible
 - Evaluation page: individual evaluator views + consolidated admin view with averages
-- Sidebar sub-tabs grouped under "Évaluations" (desktop + mobile); submission rows with per-evaluator assignment toggles and "X affectés / minimum requis" indicator; reports as cross-tab table with consolidated averages row, Excel/PDF export
-- Evaluator sees "Télécharger mon rapport (PDF)" once evaluation saved; own evaluator line shows "Vous (évaluateur)"
-- History pages (statuts, connexions) share a common admin-page style: counters, search, Excel/PDF exports; connection-history page includes stats (last 24h, today, distinct users), search by name/email
-- Settings menu hosts history sub-menus; "Historique des connexions" sub-menu under "Utilisateurs" (desktop + mobile), admin-only visibility
+- Sidebar sub-tabs grouped under "Évaluations" (desktop + mobile); submission rows with per-evaluator assignment toggles and "X affectés / minimum requis" indicator
+- History pages (statuts, connexions) share a common admin-page style: counters, search, Excel/PDF exports; connection history includes stats (last 24h, today, distinct users)
+- Settings menu hosts history sub-menus; "Historique des connexions" under "Utilisateurs", admin-only
+- **Excel export format (per user-provided screenshot, implemented)**: first sheet « Synthese par dossier » — green header block (title, organisme, session, report date, current year), ranking by score desc, columns rang/titre/programme/statut/évaluateurs affectés/évaluations reçues/score moyen/moyennes par critère, conditional color scales (green/yellow/red), Excel autofilters, frozen panes, adapted column widths, wrapped header rows; second sheet « Detail par evaluateur » (scores, recommandations, commentaires)
 
 ## Decisions, constraints & rationale
 
-- Stack: Vite + React (JSX), Tailwind, hooks, Lucide icons, Supabase — no extra UI packages unless explicitly requested (per `.bolt/prompt` instructions)
+- Stack: Vite + React (JSX), Tailwind, hooks, Lucide icons, Supabase — no extra UI packages unless requested (per `.bolt/prompt`)
 - Evaluator access enforced by Supabase RLS: assigned evaluators see only their programs' projects
 - "Évaluateur" role integrated across user types, dropdowns, filters, permissions
-- **Anonymization (implemented)**: evaluators shown as deterministic pseudonyms "Evaluateur Num-xxx" (stable across reports, cross-tab, exports, PDFs); no name mapping exposed; users list removed from Rapports
+- **Anonymization**: evaluators shown as deterministic pseudonyms "Evaluateur Num-xxx" (stable across reports, exports, PDFs); no name mapping exposed; users list removed from Rapports
 - "Désignation des évaluateurs" requires program saved first
-- Fixes verified to compile; build passes (harmless chunk-size warnings only)
-- **Login history (implemented)**: each successful login logged (user, email, date, browser); logging never blocks login on failure; DB table with RLS — connection-history table is admin-only read, no direct writes; log starts empty
-- Statut history verified working: table RLS (read for connected, write admin/manager)
-
-### Full PDF export (implemented)
-- "Export PDF complet" button on Rapports page: page 1 = récapitulatif (submissions, programmes, statuts, nombre d'évaluations, moyenne globale, moyennes par critère); then detail per submission → per evaluator (anonymized code, score global, recommandation, commentaires généraux, scores/commentaires par critère); pagination + footer on all pages
-
-### Multiple-evaluation architecture (partially in place)
-- One evaluation per project–evaluator pair (per-criterion scores, comments, recommendation, date); consolidated count + average at project level — implemented; per-submission assignment schema changes pending
-
-### Evaluation feature plan (agreed, pending user validation)
-- New `project_evaluator_assignments` table (project + evaluator, unique, audit fields); writes via secure DB function, admin/manager only
-- 5 phases: DB+RLS; Préparation screen (partner→program→status filters, per-program min, assignment panel limited to program evaluators); Rapports screen (mini dashboard, cross-tab, export); navigation + permissions `evaluation.prepare`, `evaluation.reports` (default admin/manager); coherence checks — awaiting go-ahead
+- **Login history**: successful logins logged (user, email, date, browser); logging never blocks login; RLS — admin-only read, no direct writes
+- Statut history: RLS (read for connected, write admin/manager)
+- Full PDF export on Rapports: page 1 = récapitulatif, then per submission → per evaluator detail (anonymized, scores, commentaires); pagination + footer
+- Excel export implemented via a dedicated export module; formatting (colors, filters, panes) handled there
+- One evaluation per project–evaluator pair (per-criterion scores, comments, recommendation, date); consolidated count + average per project; per-submission assignment schema changes pending
+- Evaluation feature plan (agreed, pending user validation): `project_evaluator_assignments` table (unique project+evaluator, audit fields), writes via secure DB function admin/manager only; 5 phases (DB+RLS; Préparation screen; Rapports screen; nav + permissions `evaluation.prepare`/`evaluation.reports` default admin/manager; coherence checks)
+- Builds verified; only harmless chunk-size warnings
 
 ## Open questions & assumptions
 
