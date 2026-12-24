@@ -197,7 +197,7 @@ const EvaluationReportsPage: React.FC = () => {
     }
   };
 
-  const handleExportPDF = async () => {
+  const handleExportPDF = async (projectsToExport: Project[] = filteredProjects) => {
     setIsExporting(true);
     try {
       const [{ default: jsPDF }, { default: autoTable }] = await Promise.all([
@@ -212,6 +212,10 @@ const EvaluationReportsPage: React.FC = () => {
         pre_selected: 'Présélectionné',
         rejected: 'Rejeté'
       };
+      const exportEvaluationCount = projectsToExport.reduce(
+        (total, project) => total + (evaluationsByProject[project.id] || []).filter(e => e.submitted_at).length,
+        0
+      );
 
       const addFooter = () => {
         const pageWidth = doc.internal.pageSize.getWidth();
@@ -237,9 +241,9 @@ const EvaluationReportsPage: React.FC = () => {
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(10);
       doc.text(`Généré le ${dateLabel} à ${new Date().toLocaleTimeString('fr-FR')}`, margin, 23);
-      doc.text(`${filteredProjects.length} dossier(s) — ${dashboardStats.evaluationsReceived} évaluation(s) reçue(s)`, margin, 29);
+      doc.text(`${projectsToExport.length} dossier(s) — ${exportEvaluationCount} évaluation(s) reçue(s)`, margin, 29);
 
-      const summaryRows = filteredProjects.map(project => {
+      const summaryRows = projectsToExport.map(project => {
         const program = programs.find(p => p.id === project.programId);
         const projectEvals = (evaluationsByProject[project.id] || []).filter(e => e.submitted_at);
         const criteriaSummary = (program?.evaluationCriteria || []).map(criterion => {
@@ -267,7 +271,7 @@ const EvaluationReportsPage: React.FC = () => {
         margin: { left: margin, right: margin }
       });
 
-      filteredProjects.forEach((project) => {
+      projectsToExport.forEach((project) => {
         const program = programs.find(p => p.id === project.programId);
         const criteria = program?.evaluationCriteria || [];
         const projectEvals = (evaluationsByProject[project.id] || []).filter(e => e.submitted_at);
@@ -337,7 +341,10 @@ const EvaluationReportsPage: React.FC = () => {
       });
 
       addFooter();
-      doc.save(`Rapports_Evaluations_Complets_${new Date().toISOString().split('T')[0]}.pdf`);
+      const exportName = projectsToExport.length === 1
+        ? `Rapport_Evaluations_${projectsToExport[0].title.replace(/[^a-zA-Z0-9]/g, '_')}_${new Date().toISOString().split('T')[0]}.pdf`
+        : `Rapports_Evaluations_Complets_${new Date().toISOString().split('T')[0]}.pdf`;
+      doc.save(exportName);
     } finally {
       setIsExporting(false);
     }
@@ -521,17 +528,15 @@ const EvaluationReportsPage: React.FC = () => {
                         </p>
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
-                        {filteredProjects[0]?.id === project.id && (
-                          <Button
-                            variant="primary"
-                            size="sm"
-                            onClick={handleExportPDF}
-                            disabled={isExporting || filteredProjects.length === 0}
-                            leftIcon={<Printer className="h-4 w-4" />}
-                          >
-                            Exporter tous les rapports
-                          </Button>
-                        )}
+                        <Button
+                          variant="primary"
+                          size="sm"
+                          onClick={() => handleExportPDF([project])}
+                          disabled={isExporting}
+                          leftIcon={<Printer className="h-4 w-4" />}
+                        >
+                          Exporter ce dossier
+                        </Button>
                         {covered >= min ? (
                           <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800">
                             <CheckCircle2 className="h-3 w-3 mr-1" />
