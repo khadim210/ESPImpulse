@@ -112,7 +112,7 @@ const defaultParameters: SystemParameters = {
   // General
   siteName: 'ESP Impulse',
   siteDescription: 'Plateforme d\'Évaluation et de Financement de Projets',
-  adminEmail: 'admin@woluma.com',
+  adminEmail: 'esp@esp.sn',
   defaultLanguage: 'fr',
   timezone: 'UTC',
 

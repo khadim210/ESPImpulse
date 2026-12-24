@@ -390,7 +390,7 @@ const UserManualPage: React.FC = () => {
             "En cas de problème ou de question :",
             "",
             "• Consultez d'abord ce manuel utilisateur",
-            "• Contactez le support technique : support@woluma.com",
+            "• Contactez le support technique : esp@esp.sn",
             "• Joignez des captures d'écran du problème",
             "• Indiquez votre rôle et l'action que vous tentiez",
             "• Le support répond sous 24-48h ouvrées"
@@ -399,9 +399,9 @@ const UserManualPage: React.FC = () => {
         {
           title: "12.2 Contact",
           content: [
-            "Support technique : support@woluma.com",
-            "Questions générales : info@woluma.com",
-            "Site web : www.woluma.com",
+            "Support technique : esp@esp.sn",
+            "Questions générales : esp@esp.sn",
+            "Site web : www.esp.sn",
             "",
             "Horaires d'ouverture :",
             "Lundi - Vendredi : 8h00 - 17h00",
@@ -584,7 +584,7 @@ const UserManualPage: React.FC = () => {
       doc.setFontSize(24);
       doc.setFont('helvetica', 'bold');
       doc.setTextColor(59, 130, 246);
-      doc.text('WOLUMA', pageWidth / 2, 180, { align: 'center' });
+      doc.text('ESP IMPULSE', pageWidth / 2, 180, { align: 'center' });
       doc.setTextColor(0, 0, 0);
 
       doc.addPage();

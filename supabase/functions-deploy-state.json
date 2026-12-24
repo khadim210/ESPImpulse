@@ -1,0 +1,21 @@
+{
+  "projectId": "66210669",
+  "functions": {
+    "create-admin-user": {
+      "hasChanged": false,
+      "hash": "5f0e415279f6f1853c6f3f372b7e8522eaa095a5241828628e77350e5116ef4e"
+    },
+    "create-missing-auth-accounts": {
+      "hasChanged": false,
+      "hash": "f9578fc96c2fb9a0c39d6f8087c06dc9ed7ff848cdacc33084abf1fbae49af28"
+    },
+    "reset-admin-password": {
+      "hasChanged": false,
+      "hash": "dfa5f8b939cda5f21a85101e1db5ff1cf492b7505076d5bf6135c65e43137343"
+    },
+    "send-notification-email": {
+      "hasChanged": false,
+      "hash": "22013ec6cb6c4b293dd5dd52846ec61706dfc979f77ad8b0cb44425fe5e9687c"
+    }
+  }
+}
