@@ -2,7 +2,7 @@
 
 ## Product intent & audience
 
-- Platform name: **ESP Impulse** (fully rebranded from "Woluma")
+- Platform name: **ESP Impulse** (formerly "Woluma"; rebranding now 100% complete, including internal code, demo data, and docs)
 - Admin/dashboard app: program management, project evaluation workflow, user management, settings/logs
 - Key routes: `/dashboard/users` (user CRUD), evaluation page, submissions page, settings pages (statut history, connection history)
 - Domain: programs → projects → submissions → evaluations; program_evaluators assigns evaluators per program; `min_evaluations` per program (default 1)
@@ -29,10 +29,10 @@
 ## Decisions, constraints & rationale
 
 - Stack: Vite + React (JSX), Tailwind, hooks, Lucide icons, Supabase — no extra UI packages unless requested (per `.bolt/prompt`)
-- **Branding: "ESP Impulse" everywhere** — PDF report headers/footers, filenames, Excel file author, site name in settings, text sent to the evaluation AI, manual cover « ESP IMPULSE »
+- **Branding: "ESP Impulse" everywhere** — PDF report headers/footers, filenames, Excel author, site name in settings, text sent to the evaluation AI, manual cover « ESP IMPULSE », demo partner « ESP Impulse Innovation Fund », contact esp@esp.sn
 - **Contact domain: `esp@esp.sn` replaces all woluma.com addresses** (user decision); website www.esp.sn in manual
-- Default admin email in settings = esp@esp.sn; notification emails sent with sender name "ESP Impulse" (send function redeployed to take effect)
-- Remaining "Woluma" mentions are internal-only (technical function name, fallback DB, demo partner "Woluma Innovation Fund") — cleanup offered, awaiting user decision
+- Default admin email in settings = esp@esp.sn; notification emails sent with sender name "ESP Impulse"
+- **Woluma cleanup completed**: internal PDF-generation function and style classes renamed, demo partner renamed, markdown docs updated; typecheck + build pass. Note: a partner already created in the DB keeps its name (editable via Partenaires page)
 - Evaluator access enforced by Supabase RLS: assigned evaluators see only their programs' projects
 - "Évaluateur" role integrated across user types, dropdowns, filters, permissions
 - **Anonymization**: evaluators shown as deterministic pseudonyms "Evaluateur Num-xxx" (stable across reports/exports/PDFs); no name mapping exposed; users list removed from Rapports
@@ -46,7 +46,6 @@
 
 ## Open questions & assumptions
 
-- Clean up remaining internal "Woluma" mentions (technical function name, fallback DB, demo partner)? (asked, awaiting answer)
 - Correction of M. FALL's account email pending user approval
 - Warning vs. blocking when saving an evaluation from a non-assigned evaluator — pending
 - Other dashboard sections beyond users/programs/submissions/evaluation/settings?
