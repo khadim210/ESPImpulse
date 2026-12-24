@@ -206,44 +206,138 @@ const EvaluationReportsPage: React.FC = () => {
       ]);
       const doc = new jsPDF('l', 'mm', 'a3');
       const margin = 14;
+      const dateLabel = new Date().toLocaleDateString('fr-FR');
+      const recommendationLabels: Record<string, string> = {
+        selected: 'Sélectionné',
+        pre_selected: 'Présélectionné',
+        rejected: 'Rejeté'
+      };
 
-      doc.setFontSize(16);
-      doc.text('Rapports d\'Evaluation des Soumissions', margin, 15);
+      const addFooter = () => {
+        const pageWidth = doc.internal.pageSize.getWidth();
+        const pageHeight = doc.internal.pageSize.getHeight();
+        const totalPages = doc.getNumberOfPages();
+        for (let page = 1; page <= totalPages; page += 1) {
+          doc.setPage(page);
+          doc.setDrawColor(200, 200, 200);
+          doc.setLineWidth(0.3);
+          doc.line(margin, pageHeight - 14, pageWidth - margin, pageHeight - 14);
+          doc.setFontSize(8);
+          doc.setTextColor(100, 100, 100);
+          doc.text('Woluma — Rapports d’évaluation', margin, pageHeight - 7);
+          doc.text(`Page ${page} / ${totalPages}`, pageWidth / 2, pageHeight - 7, { align: 'center' });
+          doc.text(dateLabel, pageWidth - margin, pageHeight - 7, { align: 'right' });
+          doc.setTextColor(0, 0, 0);
+        }
+      };
+
+      doc.setFontSize(18);
+      doc.setFont('helvetica', 'bold');
+      doc.text('RÉCAPITULATIF DES ÉVALUATIONS', margin, 16);
+      doc.setFont('helvetica', 'normal');
       doc.setFontSize(10);
-      doc.text(`Genere le: ${new Date().toLocaleDateString('fr-FR')} a ${new Date().toLocaleTimeString('fr-FR')}`, margin, 22);
-      doc.text(`Total: ${filteredProjects.length} dossier(s)`, margin, 28);
+      doc.text(`Généré le ${dateLabel} à ${new Date().toLocaleTimeString('fr-FR')}`, margin, 23);
+      doc.text(`${filteredProjects.length} dossier(s) — ${dashboardStats.evaluationsReceived} évaluation(s) reçue(s)`, margin, 29);
 
-      const tableData = filteredProjects.map(project => {
+      const summaryRows = filteredProjects.map(project => {
         const program = programs.find(p => p.id === project.programId);
         const projectEvals = (evaluationsByProject[project.id] || []).filter(e => e.submitted_at);
-        const row: (string | number)[] = [
-          project.title.length > 30 ? project.title.substring(0, 27) + '...' : project.title,
-          program?.name || 'N/A',
-          String(projectEvals.length),
-          project.averageEvaluationScore !== undefined ? `${Math.round(Number(project.averageEvaluationScore))}%` : 'N/A'
-        ];
-        program?.evaluationCriteria?.forEach(criterion => {
+        const criteriaSummary = (program?.evaluationCriteria || []).map(criterion => {
           const average = project.averageEvaluationScores?.[criterion.id];
-          row.push(average !== undefined ? Number(average).toFixed(1) : 'N/A');
-        });
-        return row;
+          return average !== undefined ? `${Number(average).toFixed(1)}/${criterion.maxScore}` : 'N/A';
+        }).join(' | ');
+        return [
+          project.title,
+          program?.name || 'N/A',
+          project.status,
+          String(projectEvals.length),
+          project.averageEvaluationScore !== undefined ? `${Math.round(Number(project.averageEvaluationScore))}%` : 'N/A',
+          criteriaSummary || 'N/A'
+        ];
       });
 
-      const firstProject = filteredProjects[0];
-      const firstProgram = firstProject ? programs.find(p => p.id === firstProject.programId) : null;
-      const head = ['Titre', 'Programme', 'Nb eval.', 'Score moyen', ...(firstProgram?.evaluationCriteria?.map(c => c.name) || [])];
-
       autoTable(doc, {
-        startY: 34,
-        head: [head],
-        body: tableData,
+        startY: 36,
+        head: [['Soumission', 'Programme', 'Statut', 'Évaluations', 'Score moyen', 'Moyennes par critère']],
+        body: summaryRows,
         theme: 'grid',
         headStyles: { fillColor: [59, 130, 246], textColor: 255, fontSize: 8, fontStyle: 'bold' },
-        bodyStyles: { fontSize: 7 },
+        bodyStyles: { fontSize: 8, overflow: 'linebreak' },
+        columnStyles: { 0: { cellWidth: 62 }, 1: { cellWidth: 48 }, 2: { cellWidth: 30 }, 3: { cellWidth: 25 }, 4: { cellWidth: 28 }, 5: { cellWidth: 92 } },
         margin: { left: margin, right: margin }
       });
 
-      doc.save(`Rapports_Evaluations_${new Date().toISOString().split('T')[0]}.pdf`);
+      filteredProjects.forEach((project) => {
+        const program = programs.find(p => p.id === project.programId);
+        const criteria = program?.evaluationCriteria || [];
+        const projectEvals = (evaluationsByProject[project.id] || []).filter(e => e.submitted_at);
+        doc.addPage();
+        doc.setFontSize(16);
+        doc.setFont('helvetica', 'bold');
+        doc.text('DÉTAIL DES ÉVALUATIONS', margin, 16);
+        doc.setFontSize(13);
+        doc.text(project.title, margin, 25);
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(10);
+        doc.text(`Programme : ${program?.name || 'N/A'} | Statut : ${project.status}`, margin, 32);
+        doc.text(`Score consolidé : ${project.averageEvaluationScore !== undefined ? `${Math.round(Number(project.averageEvaluationScore))}%` : 'N/A'} | ${projectEvals.length} évaluation(s)`, margin, 38);
+
+        const evaluatorRows = projectEvals.map(evaluation => [
+          evaluatorLabel(evaluation.evaluator_id),
+          evaluation.submitted_at ? new Date(evaluation.submitted_at).toLocaleDateString('fr-FR') : 'N/A',
+          evaluation.total_score !== null ? Number(evaluation.total_score).toFixed(1) : 'N/A',
+          evaluation.recommended_status ? (recommendationLabels[evaluation.recommended_status] || evaluation.recommended_status) : 'N/A',
+          evaluation.evaluation_notes || 'Aucune synthèse'
+        ]);
+
+        autoTable(doc, {
+          startY: 45,
+          head: [['Évaluateur', 'Date', 'Score de la soumission', 'Recommandation', 'Commentaire général']],
+          body: evaluatorRows.length > 0 ? evaluatorRows : [['Aucune évaluation reçue', '', '', '', '']],
+          theme: 'grid',
+          headStyles: { fillColor: [59, 130, 246], textColor: 255, fontSize: 8, fontStyle: 'bold' },
+          bodyStyles: { fontSize: 8, overflow: 'linebreak', valign: 'top' },
+          columnStyles: { 0: { cellWidth: 35 }, 1: { cellWidth: 25 }, 2: { cellWidth: 35 }, 3: { cellWidth: 35 }, 4: { cellWidth: 125 } },
+          margin: { left: margin, right: margin }
+        });
+
+        let nextY = (doc as any).lastAutoTable.finalY + 10;
+        criteria.forEach((criterion) => {
+          const commentRows: (string | number)[][] = [];
+          projectEvals.forEach(evaluation => {
+            const score = evaluation.evaluation_scores?.[criterion.id];
+            const comment = evaluation.evaluation_comments?.[criterion.id];
+            commentRows.push([
+              evaluatorLabel(evaluation.evaluator_id),
+              score !== undefined ? `${score}/${criterion.maxScore}` : 'N/A',
+              comment || 'Aucun commentaire'
+            ]);
+          });
+
+          if (nextY > doc.internal.pageSize.getHeight() - 55) {
+            doc.addPage();
+            nextY = 16;
+          }
+          doc.setFontSize(10);
+          doc.setFont('helvetica', 'bold');
+          doc.text(`Critère : ${criterion.name}`, margin, nextY);
+          doc.setFont('helvetica', 'normal');
+          autoTable(doc, {
+            startY: nextY + 4,
+            head: [['Évaluateur', 'Score', 'Commentaire']],
+            body: commentRows.length > 0 ? commentRows : [['N/A', 'N/A', 'Aucun commentaire']],
+            theme: 'striped',
+            headStyles: { fillColor: [107, 114, 128], textColor: 255, fontSize: 8 },
+            bodyStyles: { fontSize: 8, overflow: 'linebreak', valign: 'top' },
+            columnStyles: { 0: { cellWidth: 40 }, 1: { cellWidth: 28 }, 2: { cellWidth: 187 } },
+            margin: { left: margin, right: margin }
+          });
+          nextY = (doc as any).lastAutoTable.finalY + 8;
+        });
+      });
+
+      addFooter();
+      doc.save(`Rapports_Evaluations_Complets_${new Date().toISOString().split('T')[0]}.pdf`);
     } finally {
       setIsExporting(false);
     }
@@ -263,7 +357,7 @@ const EvaluationReportsPage: React.FC = () => {
             Export Excel
           </Button>
           <Button variant="outline" onClick={handleExportPDF} disabled={isExporting || filteredProjects.length === 0} leftIcon={<Printer className="h-4 w-4" />}>
-            Export PDF
+            Export PDF complet
           </Button>
         </div>
       </div>
