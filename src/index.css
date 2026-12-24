@@ -148,12 +148,4 @@
   .esp-gradient-text {
     @apply bg-gradient-to-r from-primary-600 via-secondary-500 to-accent-500 bg-clip-text text-transparent;
   }
-
-  .woluma-gradient {
-    @apply bg-gradient-to-r from-primary-700 via-primary-600 to-secondary-500;
-  }
-
-  .woluma-gradient-text {
-    @apply bg-gradient-to-r from-primary-600 via-secondary-500 to-accent-500 bg-clip-text text-transparent;
-  }
 }

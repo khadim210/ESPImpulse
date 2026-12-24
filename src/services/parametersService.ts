@@ -97,7 +97,7 @@ export class ParametersService {
       databaseMode: data.database_mode || 'demo',
       databaseHost: data.database_host || 'localhost',
       databasePort: data.database_port || 5432,
-      databaseName: data.database_name || 'woluma_flow',
+      databaseName: data.database_name || 'esp_impulse',
       databaseUsername: data.database_username || 'postgres',
       databasePassword: data.database_password || '',
       databaseSsl: data.database_ssl || false,

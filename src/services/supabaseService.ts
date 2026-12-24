@@ -735,9 +735,9 @@ export class MigrationService {
 
       const defaultPartners = [
         {
-          name: 'Woluma Innovation Fund',
+          name: 'ESP Impulse Innovation Fund',
           description: 'Fonds d\'investissement spécialisé dans l\'innovation technologique et l\'impact social',
-          contact_email: 'contact@woluma.com',
+          contact_email: 'esp@esp.sn',
           contact_phone: '+33 1 23 45 67 89',
           address: '123 Avenue de l\'Innovation, 75001 Paris, France',
           is_active: true,
@@ -809,7 +809,7 @@ export class MigrationService {
         {
           name: 'Innovation Technologique 2025',
           description: 'Programme de financement pour les projets d\'innovation technologique avec un fort potentiel de marché',
-          partner_id: partners.find(p => p.name === 'Woluma Innovation Fund')?.id || partners[0].id,
+          partner_id: partners.find(p => p.name === 'ESP Impulse Innovation Fund')?.id || partners[0].id,
           form_template_id: templates?.find(t => t.name.includes('Numérique'))?.id || null,
           budget: 2000000,
           start_date: '2025-01-01',

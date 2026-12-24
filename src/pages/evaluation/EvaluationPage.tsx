@@ -33,7 +33,7 @@ import FileLink from '../../components/projects/FileLink';
 import { Formik, Form, Field, ErrorMessage } from 'formik';
 import * as Yup from 'yup';
 import { aiEvaluationService } from '../../services/aiEvaluationService';
-import { generateWolumaEvaluationReport } from '../../utils/pdfGenerator';
+import { generateEspImpulseEvaluationReport } from '../../utils/pdfGenerator';
 import logoUrl from '../../assets/Logo_senegal-ucad.png';
 import { useParametersStore } from '../../stores/parametersStore';
 import { ProjectStatusService } from '../../services/projectStatusService';
@@ -550,7 +550,7 @@ const EvaluationPage: React.FC = () => {
       // Récupérer l'analyse IA stockée si disponible
       const aiAnalysis = aiAnalysisCache[project.id];
 
-      await generateWolumaEvaluationReport(
+      await generateEspImpulseEvaluationReport(
         project,
         program,
         partner,

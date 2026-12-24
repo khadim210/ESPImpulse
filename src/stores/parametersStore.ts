@@ -151,7 +151,7 @@ const defaultParameters: SystemParameters = {
   databaseMode: 'demo',
   databaseHost: 'localhost',
   databasePort: 5432,
-  databaseName: 'woluma_flow',
+  databaseName: 'esp_impulse',
   databaseUsername: 'postgres',
   databasePassword: '',
   databaseSsl: false,

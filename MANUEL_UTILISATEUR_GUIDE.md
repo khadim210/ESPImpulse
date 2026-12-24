@@ -357,7 +357,7 @@ Le contenu du manuel est intégré directement dans le code de l'application. Po
 
 Pour toute question ou problème avec le générateur de manuel :
 
-- **Email** : support@woluma.com
+- **Email** : esp@esp.sn
 - **Documentation** : Ce fichier
 - **Contact administrateur** : Via l'application
 

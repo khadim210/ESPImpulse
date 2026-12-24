@@ -7,7 +7,7 @@ import { useUserManagementStore } from '../../stores/userManagementStore';
 import { useActivitySectorStore } from '../../stores/activitySectorStore';
 import { Card, CardHeader, CardTitle, CardContent } from '../../components/ui/Card';
 import Button from '../../components/ui/Button';
-import { generateEligibilityReport, generateWolumaEvaluationReport } from '../../utils/pdfGenerator';
+import { generateEligibilityReport, generateEspImpulseEvaluationReport } from '../../utils/pdfGenerator';
 import {
   FileText,
   GraduationCap,
@@ -1005,7 +1005,7 @@ const FormalizationPage: React.FC = () => {
                       try {
                         const program = programs.find(p => p.id === currentProject.programId);
                         const partner = partners.find(p => p.id === program?.partnerId) || null;
-                        await generateWolumaEvaluationReport(currentProject, program!, partner, user?.name);
+                        await generateEspImpulseEvaluationReport(currentProject, program!, partner, user?.name);
                       } finally {
                         setIsGeneratingPdf(false);
                       }

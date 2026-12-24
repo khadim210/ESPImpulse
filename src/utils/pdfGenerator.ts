@@ -329,7 +329,7 @@ export const generateEvaluationReport = async (
   pdf.save(fileName);
 };
 
-export const generateWolumaEvaluationReport = async (
+export const generateEspImpulseEvaluationReport = async (
   project: Project,
   program: Program,
   partner: Partner | null,

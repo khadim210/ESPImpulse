@@ -6,7 +6,7 @@
 
 ## 1. Vue d'ensemble
 
-**R&D Impulse !** est la plateforme de gestion des appels à projets de recherche et développement de l'**École Supérieure Polytechnique de Dakar (ESP — Université Cheikh Anta Diop, UCAD)**, opérée avec ses partenaires (dont Woluma). Elle couvre le cycle de vie complet d'un dossier :
+**R&D Impulse !** est la plateforme de gestion des appels à projets de recherche et développement de l'**École Supérieure Polytechnique de Dakar (ESP — Université Cheikh Anta Diop, UCAD)**. Elle couvre le cycle de vie complet d'un dossier :
 
 **Soumission → Éligibilité → Évaluation (multi-évaluateurs) → Formalisation → Suivi / Décaissement → Statistiques**
 
