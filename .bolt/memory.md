@@ -21,7 +21,7 @@
 - Evaluation page: individual evaluator views + consolidated admin view with averages
 - Sidebar sub-tabs grouped under "Évaluations" (desktop + mobile); submission rows with per-evaluator assignment toggles and "X affectés / minimum requis" indicator; reports as cross-tab table with consolidated averages row, Excel/PDF export
 - Evaluator sees "Télécharger mon rapport (PDF)" once evaluation saved; own evaluator line shows "Vous (évaluateur)"
-- History pages (statuts, connexions) share a common admin-page style: counters, search, Excel/PDF exports; new connection-history page includes stats (last 24h, today, distinct users), search by name/email
+- History pages (statuts, connexions) share a common admin-page style: counters, search, Excel/PDF exports; connection-history page includes stats (last 24h, today, distinct users), search by name/email
 - Settings menu hosts history sub-menus; "Historique des connexions" sub-menu under "Utilisateurs" (desktop + mobile), admin-only visibility
 
 ## Decisions, constraints & rationale
@@ -29,11 +29,14 @@
 - Stack: Vite + React (JSX), Tailwind, hooks, Lucide icons, Supabase — no extra UI packages unless explicitly requested (per `.bolt/prompt` instructions)
 - Evaluator access enforced by Supabase RLS: assigned evaluators see only their programs' projects
 - "Évaluateur" role integrated across user types, dropdowns, filters, permissions
-- **Anonymization (implemented)**: evaluators shown as deterministic pseudonyms "Evaluateur Num-xxx" (stable number across reports, cross-tab, exports, PDFs); no name mapping exposed; users list removed from Rapports
+- **Anonymization (implemented)**: evaluators shown as deterministic pseudonyms "Evaluateur Num-xxx" (stable across reports, cross-tab, exports, PDFs); no name mapping exposed; users list removed from Rapports
 - "Désignation des évaluateurs" requires program saved first
 - Fixes verified to compile; build passes (harmless chunk-size warnings only)
-- **Login history (implemented)**: each successful login logged (user, email, date, browser); logging never blocks login on failure; DB table with RLS — read for connected users historically on statuts table, but connection-history table is admin-only read and no direct writes; front page + route + permission added; log starts empty
-- Statut history verified working: page renders, table has RLS (read for connected, write admin/manager), sub-menu present
+- **Login history (implemented)**: each successful login logged (user, email, date, browser); logging never blocks login on failure; DB table with RLS — connection-history table is admin-only read, no direct writes; log starts empty
+- Statut history verified working: table RLS (read for connected, write admin/manager)
+
+### Full PDF export (implemented)
+- "Export PDF complet" button on Rapports page: page 1 = récapitulatif (submissions, programmes, statuts, nombre d'évaluations, moyenne globale, moyennes par critère); then detail per submission → per evaluator (anonymized code, score global, recommandation, commentaires généraux, scores/commentaires par critère); pagination + footer on all pages
 
 ### Multiple-evaluation architecture (partially in place)
 - One evaluation per project–evaluator pair (per-criterion scores, comments, recommendation, date); consolidated count + average at project level — implemented; per-submission assignment schema changes pending
