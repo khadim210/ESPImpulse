@@ -110,7 +110,7 @@ interface ParametersState {
 
 const defaultParameters: SystemParameters = {
   // General
-  siteName: 'Woluma-Flow',
+  siteName: 'ESP Impulse',
   siteDescription: 'Plateforme d\'Évaluation et de Financement de Projets',
   adminEmail: 'admin@woluma.com',
   defaultLanguage: 'fr',

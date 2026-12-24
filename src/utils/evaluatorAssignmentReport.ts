@@ -81,7 +81,7 @@ export const generateEvaluatorAssignmentReport = async (
     pdf.setFontSize(8);
     pdf.setTextColor(100, 100, 100);
     pdf.text(`Page ${page} / ${totalPages}`, pageWidth / 2, pageHeight - 10, { align: 'center' });
-    pdf.text('Woluma Platform - Désignation des évaluateurs', margin, pageHeight - 10);
+    pdf.text('ESP Impulse - Désignation des évaluateurs', margin, pageHeight - 10);
     pdf.setTextColor(0, 0, 0);
   }
 

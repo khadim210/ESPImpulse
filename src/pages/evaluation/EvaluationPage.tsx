@@ -785,7 +785,7 @@ const EvaluationPage: React.FC = () => {
         pageHeight - 10,
         { align: 'center' }
       );
-      doc.text('Woluma-Flow', margin, pageHeight - 10);
+      doc.text('ESP Impulse', margin, pageHeight - 10);
     }
 
     doc.save(`Evaluations_Detaillees_${new Date().toISOString().split('T')[0]}.pdf`);

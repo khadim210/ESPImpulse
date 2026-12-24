@@ -77,7 +77,7 @@ export const generateEvaluationReport = async (
   pdf.text('RAPPORT D\'ÉVALUATION DE PROJET', pageWidth / 2 + 15, 20, { align: 'center' });
 
   pdf.setFontSize(10);
-  pdf.text('Woluma-Flow - Plateforme d\'Évaluation et de Financement', pageWidth / 2, 32, { align: 'center' });
+  pdf.text('ESP Impulse - Plateforme d\'Évaluation et de Financement', pageWidth / 2, 32, { align: 'center' });
 
   yPosition = 55;
   pdf.setTextColor(0, 0, 0);
@@ -321,7 +321,7 @@ export const generateEvaluationReport = async (
     pdf.setTextColor(100, 100, 100);
     pdf.text(`Page ${i} / ${totalPages}`, pageWidth / 2, pageHeight - 12, { align: 'center' });
     pdf.text('Généré le ' + new Date().toLocaleDateString('fr-FR'), margin, pageHeight - 12);
-    pdf.text('Woluma-Flow', pageWidth - margin - 20, pageHeight - 12);
+    pdf.text('ESP Impulse', pageWidth - margin - 20, pageHeight - 12);
     pdf.setTextColor(0, 0, 0);
   }
 
@@ -395,7 +395,7 @@ export const generateWolumaEvaluationReport = async (
 
   pdf.setFontSize(11);
   pdf.setFont('helvetica', 'bolditalic');
-  pdf.text('Plateforme Woluma', pageWidth / 2 + 12, yPosition, { align: 'center' });
+  pdf.text('Plateforme ESP Impulse', pageWidth / 2 + 12, yPosition, { align: 'center' });
   yPosition += 8;
 
   pdf.setFont('helvetica', 'italic');
@@ -461,7 +461,7 @@ export const generateWolumaEvaluationReport = async (
   pdf.setFontSize(10);
   const methodology = [
     'Analyse documentaire et validation des données financières ;',
-    'Évaluation selon les critères de la plateforme Woluma-Flow : pertinence, faisabilité, impact, durabilité, innovation et gouvernance ;',
+    'Évaluation selon les critères de la plateforme ESP Impulse : pertinence, faisabilité, impact, durabilité, innovation et gouvernance ;',
     'Scoring automatique et revue experte (modèle hybride IA + analyse humaine).'
   ];
   methodology.forEach(method => {
@@ -686,12 +686,12 @@ export const generateWolumaEvaluationReport = async (
     pdf.setFont('helvetica', 'normal');
     pdf.setTextColor(100, 100, 100);
     pdf.text(`Page ${i} / ${totalPages}`, pageWidth / 2, pageHeight - 10, { align: 'center' });
-    pdf.text('Woluma Platform - Rapport d\'évaluation', margin, pageHeight - 10);
+    pdf.text('ESP Impulse - Rapport d\'évaluation', margin, pageHeight - 10);
     pdf.text(new Date().toLocaleDateString('fr-FR'), pageWidth - margin - 25, pageHeight - 10);
     pdf.setTextColor(0, 0, 0);
   }
 
-  const fileName = `Rapport_Woluma_${project.title.replace(/[^a-zA-Z0-9]/g, '_')}_${new Date().toISOString().split('T')[0]}.pdf`;
+  const fileName = `Rapport_ESP_Impulse_${project.title.replace(/[^a-zA-Z0-9]/g, '_')}_${new Date().toISOString().split('T')[0]}.pdf`;
   pdf.save(fileName);
 };
 
@@ -743,7 +743,7 @@ export const generateEligibilityReport = async (
 
   pdf.setFontSize(11);
   pdf.setFont('helvetica', 'bolditalic');
-  pdf.text('Plateforme Woluma', pageWidth / 2 + 12, yPosition, { align: 'center' });
+  pdf.text('Plateforme ESP Impulse', pageWidth / 2 + 12, yPosition, { align: 'center' });
   yPosition += 8;
 
   pdf.setFont('helvetica', 'italic');
@@ -865,7 +865,7 @@ export const generateEligibilityReport = async (
     pdf.setFont('helvetica', 'normal');
     pdf.setTextColor(100, 100, 100);
     pdf.text(`Page ${i} / ${totalPages}`, pageWidth / 2, pageHeight - 10, { align: 'center' });
-    pdf.text('Woluma Platform - Rapport d\'eligibilite', margin, pageHeight - 10);
+    pdf.text('ESP Impulse - Rapport d\'eligibilite', margin, pageHeight - 10);
     pdf.text(new Date().toLocaleDateString('fr-FR'), pageWidth - margin - 25, pageHeight - 10);
     pdf.setTextColor(0, 0, 0);
   }

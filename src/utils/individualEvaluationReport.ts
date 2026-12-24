@@ -70,7 +70,7 @@ export const generateIndividualEvaluationReport = async (
 
   pdf.setFontSize(11);
   pdf.setFont('helvetica', 'bolditalic');
-  pdf.text('Plateforme Woluma', pageWidth / 2 + 12, yPosition, { align: 'center' });
+  pdf.text('Plateforme ESP Impulse', pageWidth / 2 + 12, yPosition, { align: 'center' });
   yPosition += 8;
 
   pdf.setFont('helvetica', 'italic');
@@ -193,7 +193,7 @@ export const generateIndividualEvaluationReport = async (
     pdf.setFont('helvetica', 'normal');
     pdf.setTextColor(100, 100, 100);
     pdf.text(`Page ${i} / ${totalPages}`, pageWidth / 2, pageHeight - 10, { align: 'center' });
-    pdf.text('Woluma Platform - Rapport individuel', margin, pageHeight - 10);
+    pdf.text('ESP Impulse — Rapport individuel', margin, pageHeight - 10);
     pdf.text(new Date().toLocaleDateString('fr-FR'), pageWidth - margin - 25, pageHeight - 10);
     pdf.setTextColor(0, 0, 0);
   }

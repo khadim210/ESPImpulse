@@ -304,7 +304,7 @@ const EvaluationReportsPage: React.FC = () => {
       wb.Props = {
         Title: 'Classement des projets évalués',
         Subject: 'Rapport des évaluations',
-        Author: 'Plateforme Woluma',
+        Author: 'Plateforme ESP Impulse',
         Company: 'ESP — UCAD'
       };
       XLSX.writeFile(wb, `Rapports_Evaluations_${new Date().toISOString().split('T')[0]}.xlsx`);
@@ -344,7 +344,7 @@ const EvaluationReportsPage: React.FC = () => {
           doc.line(margin, pageHeight - 14, pageWidth - margin, pageHeight - 14);
           doc.setFontSize(8);
           doc.setTextColor(100, 100, 100);
-          doc.text('Woluma — Rapports d’évaluation', margin, pageHeight - 7);
+          doc.text('ESP Impulse — Rapports d’évaluation', margin, pageHeight - 7);
           doc.text(`Page ${page} / ${totalPages}`, pageWidth / 2, pageHeight - 7, { align: 'center' });
           doc.text(dateLabel, pageWidth - margin, pageHeight - 7, { align: 'right' });
           doc.setTextColor(0, 0, 0);

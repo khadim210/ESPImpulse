@@ -274,7 +274,7 @@ class AIEvaluationService {
     const { projectData, evaluationCriteria } = request;
 
     let basePrompt = `
-Vous êtes un expert en évaluation de projets pour la plateforme Woluma, spécialisée dans l'évaluation et le financement intelligent des PME africaines.
+Vous êtes un expert en évaluation de projets pour la plateforme ESP Impulse, spécialisée dans l'évaluation et le financement intelligent des PME africaines.
 
 Votre mission est de produire un RAPPORT D'ÉVALUATION DE PROJET professionnel et structuré.
 
@@ -349,7 +349,7 @@ Formuler des recommandations pour la décision de financement.`;
 
 === MÉTHODOLOGIE ===
 Analyse documentaire et validation des données financières.
-Évaluation selon les critères de la plateforme Woluma-Flow:
+Évaluation selon les critères de la plateforme ESP Impulse:
 ${evaluationCriteria.map((c, i) =>
   `  • ${c.name} (Pondération: ${c.weight}%, Score max: ${c.maxScore}) - ${c.description}`
 ).join('\n')}
