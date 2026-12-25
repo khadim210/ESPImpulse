@@ -54,7 +54,6 @@ export interface SystemParameters {
   // Supabase
   supabaseUrl: string;
   supabaseAnonKey: string;
-  supabaseServiceRoleKey: string;
   enableSupabase: boolean;
 
   // AI Configuration
@@ -159,7 +158,6 @@ const defaultParameters: SystemParameters = {
   // Supabase
   supabaseUrl: '',
   supabaseAnonKey: '',
-  supabaseServiceRoleKey: '',
   enableSupabase: true,
 
   // AI Configuration

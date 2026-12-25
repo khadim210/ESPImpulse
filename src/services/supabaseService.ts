@@ -25,8 +25,7 @@ function getSupabaseConfig() {
       if (params) {
         return {
           url: params.supabaseUrl,
-          anonKey: params.supabaseAnonKey,
-          serviceRoleKey: params.supabaseServiceRoleKey
+          anonKey: params.supabaseAnonKey
         };
       }
     }
@@ -44,8 +43,7 @@ function getSupabaseCredentials() {
     if (config && config.url && config.anonKey) {
       return {
         url: config.url,
-        anonKey: config.anonKey,
-        serviceRoleKey: config.serviceRoleKey
+        anonKey: config.anonKey
       };
     }
   }
@@ -62,31 +60,18 @@ function getSupabaseCredentials() {
   return {
     url: envUrl,
     anonKey: envAnonKey,
-    serviceRoleKey: import.meta.env.VITE_SUPABASE_SERVICE_ROLE_KEY
   };
 }
 
 const credentials = getSupabaseCredentials();
 const supabaseUrl = credentials?.url;
 const supabaseAnonKey = credentials?.anonKey;
-const supabaseServiceRoleKey = credentials?.serviceRoleKey;
 
 if (!supabaseUrl || !supabaseAnonKey) {
   logger.db.error('Missing Supabase configuration. Please check your .env file.');
 }
 
-if (!supabaseServiceRoleKey) {
-  logger.db.warn('Missing SERVICE_ROLE_KEY. Admin operations will be limited.');
-}
-
 export const supabase = (supabaseUrl && supabaseAnonKey) ? createClient(supabaseUrl, supabaseAnonKey) : null;
-export const supabaseAdmin = (supabaseUrl && supabaseServiceRoleKey) ? createClient(supabaseUrl, supabaseServiceRoleKey, {
-  auth: {
-    autoRefreshToken: false,
-    persistSession: false,
-    storageKey: 'sb-admin-auth-token'
-  }
-}) : null;
 
 // Types pour les données Supabase
 export interface SupabaseUser {
@@ -223,17 +208,25 @@ export class UserService {
       throw new Error('Supabase not available');
     }
 
+    // Écriture via fonction sécurisée : l'auto-modification en direct est limitée
+    // à (name, organization) par les privilèges de colonnes.
+    const payload: Record<string, unknown> = {};
+    if (updates.name !== undefined) payload.name = updates.name;
+    if (updates.organization !== undefined) payload.organization = updates.organization;
+    if (updates.email !== undefined) payload.email = updates.email;
+    if (updates.role !== undefined) payload.role = updates.role;
+    if (updates.is_active !== undefined) payload.is_active = updates.is_active;
+    if (updates.partner_id !== undefined) payload.partner_id = updates.partner_id;
+
     const { data, error } = await supabase
-      .from('profiles')
-      .update(updates)
-      .eq('id', id)
+      .rpc('admin_update_profile', { p_profile_id: id, p_updates: payload })
       .select()
       .maybeSingle();
 
     if (error) throw error;
     if (!data) throw new Error('Update failed - no data returned');
 
-    return data;
+    return data as SupabaseUser;
   }
 
   static async deleteUser(id: string): Promise<void> {
@@ -241,66 +234,12 @@ export class UserService {
       throw new Error('Supabase not available');
     }
 
-    // First, get the user to retrieve the auth_user_id
-    const { data: user, error: getUserError } = await supabase
-      .from('profiles')
-      .select('auth_user_id, name')
-      .eq('id', id)
-      .single();
+    // Suppression via fonction sécurisée (vérification admin + détachement des
+    // références + suppression du compte d'authentification côté base).
+    const { data, error } = await supabase.rpc('admin_delete_user', { p_profile_id: id });
 
-    if (getUserError) {
-      throw new Error(`Erreur lors de la récupération de l'utilisateur: ${getUserError.message}`);
-    }
-
-    // Check if user has submitted projects (cannot delete if they have projects)
-    const { data: projects, error: projectsError } = await supabase
-      .from('projects')
-      .select('id')
-      .eq('submitter_id', id)
-      .limit(1);
-
-    if (projectsError) {
-      throw new Error(`Erreur lors de la vérification des projets: ${projectsError.message}`);
-    }
-
-    if (projects && projects.length > 0) {
-      throw new Error(`Impossible de supprimer cet utilisateur car il a soumis des projets. Veuillez d'abord réassigner ou supprimer ses projets.`);
-    }
-
-    // Set assigned_manager_id to NULL in partners table
-    await supabase
-      .from('partners')
-      .update({ assigned_manager_id: null })
-      .eq('assigned_manager_id', id);
-
-    // Set manager_id to NULL in programs table
-    await supabase
-      .from('programs')
-      .update({ manager_id: null })
-      .eq('manager_id', id);
-
-    // Set evaluated_by to NULL in projects table
-    await supabase
-      .from('projects')
-      .update({ evaluated_by: null })
-      .eq('evaluated_by', id);
-
-    // Delete from users table (profile)
-    const { error: deleteUserError } = await supabase
-      .from('profiles')
-      .delete()
-      .eq('id', id);
-
-    if (deleteUserError) {
-      throw new Error(`Erreur lors de la suppression du profil: ${deleteUserError.message}`);
-    }
-
-    if (user?.auth_user_id && supabaseAdmin) {
-      const { error: authDeleteError } = await supabaseAdmin.auth.admin.deleteUser(user.auth_user_id);
-      if (authDeleteError) {
-        logger.db.error('Error deleting auth user:', authDeleteError);
-      }
-    }
+    if (error) throw error;
+    if (data === false) throw new Error('Utilisateur non trouvé');
   }
 }
 
@@ -677,7 +616,7 @@ export class MigrationService {
     logger.db.info('Starting data seeding...');
 
     try {
-      if (!supabase || !supabaseAdmin) {
+      if (!supabase) {
         logger.db.warn('Supabase not properly configured, skipping data seeding');
         return;
       }
@@ -700,11 +639,6 @@ export class MigrationService {
       await this.createDefaultPartners();
       await this.createDefaultPrograms();
 
-      if (supabaseAdmin === null) {
-        logger.db.warn('Admin client not available, skipping user seeding');
-        return;
-      }
-
       logger.db.info('Data seeding completed successfully');
     } catch (error) {
       logger.db.error('Error during data seeding:', error);
@@ -712,31 +646,16 @@ export class MigrationService {
   }
 
   private static async createDefaultPartners(): Promise<void> {
-    if (supabaseAdmin === null) {
-      logger.db.warn('Admin client not available, skipping partners creation');
+    if (supabase === null) {
+      logger.db.warn('Supabase not available, skipping partners creation');
       return;
     }
 
     try {
-      try {
-        const { error: testError } = await supabaseAdmin
-          .from('partners')
-          .select('count')
-          .limit(1);
-
-        if (testError) {
-          logger.db.warn('Admin client test failed:', testError.message);
-          return;
-        }
-      } catch (fetchError) {
-        logger.db.warn('Network error with admin client:', fetchError);
-        return;
-      }
-
       const defaultPartners = [
         {
           name: 'ESP Impulse Innovation Fund',
-          description: 'Fonds d\'investissement spécialisé dans l\'innovation technologique et l\'impact social',
+          description: 'Fonds d\'investissement sp\u00e9cialis\u00e9 dans l\'innovation technologique et l\'impact social',
           contact_email: 'esp@esp.sn',
           contact_phone: '+33 1 23 45 67 89',
           address: '123 Avenue de l\'Innovation, 75001 Paris, France',
@@ -745,26 +664,26 @@ export class MigrationService {
         },
         {
           name: 'Green Tech Partners',
-          description: 'Partenaire spécialisé dans le financement de projets de transition énergétique et environnementale',
+          description: 'Partenaire sp\u00e9cialis\u00e9 dans le financement de projets de transition \u00e9nerg\u00e9tique et environnementale',
           contact_email: 'contact@greentech-partners.com',
           contact_phone: '+33 1 98 76 54 32',
-          address: '456 Rue de l\'Écologie, 69000 Lyon, France',
+          address: '456 Rue de l\'\u00c9cologie, 69000 Lyon, France',
           is_active: true,
           assigned_manager_id: null
         },
         {
           name: 'Health Innovation Lab',
-          description: 'Laboratoire d\'innovation dédié aux projets de santé, biotechnologies et dispositifs médicaux',
+          description: 'Laboratoire d\'innovation d\u00e9di\u00e9 aux projets de sant\u00e9, biotechnologies et dispositifs m\u00e9dicaux',
           contact_email: 'lab@health-innovation.com',
           contact_phone: '+33 4 56 78 90 12',
-          address: '789 Boulevard de la Santé, 13000 Marseille, France',
+          address: '789 Boulevard de la Sant\u00e9, 13000 Marseille, France',
           is_active: true,
           assigned_manager_id: null
         }
       ];
-      
+
       for (const partner of defaultPartners) {
-        const { data: existingPartner } = await supabaseAdmin
+        const { data: existingPartner } = await supabase
           .from('partners')
           .select('id')
           .eq('name', partner.name)
@@ -772,7 +691,7 @@ export class MigrationService {
 
         if (existingPartner) continue;
 
-        const { error } = await supabaseAdmin
+        const { error } = await supabase
           .from('partners')
           .insert([partner]);
 
@@ -786,13 +705,13 @@ export class MigrationService {
   }
 
   private static async createDefaultPrograms(): Promise<void> {
-    if (supabaseAdmin === null) {
-      logger.db.warn('Admin client not available, skipping programs creation');
+    if (supabase === null) {
+      logger.db.warn('Supabase not available, skipping programs creation');
       return;
     }
 
     try {
-      const { data: partners } = await supabaseAdmin
+      const { data: partners } = await supabase
         .from('partners')
         .select('id, name');
 
@@ -801,134 +720,43 @@ export class MigrationService {
         return;
       }
 
-      const { data: templates } = await supabaseAdmin
+      const { data: templates } = await supabase
         .from('form_templates')
         .select('id, name');
-      
+
       const defaultPrograms = [
         {
           name: 'Innovation Technologique 2025',
-          description: 'Programme de financement pour les projets d\'innovation technologique avec un fort potentiel de marché',
+          description: 'Programme de financement pour les projets d\'innovation technologique avec un fort potentiel de march\u00e9',
           partner_id: partners.find(p => p.name === 'ESP Impulse Innovation Fund')?.id || partners[0].id,
-          form_template_id: templates?.find(t => t.name.includes('Numérique'))?.id || null,
+          form_template_id: templates?.find(t => t.name.includes('Num\u00e9rique'))?.id || null,
           budget: 2000000,
           start_date: '2025-01-01',
           end_date: '2025-12-31',
           is_active: true,
           manager_id: null,
-          selection_criteria: [
-            {
-              id: 'innovation_level',
-              name: 'Niveau d\'innovation',
-              description: 'Le projet présente-t-il un caractère innovant significatif ?',
-              type: 'number',
-              required: true,
-              minValue: 1,
-              maxValue: 10
-            },
-            {
-              id: 'market_potential',
-              name: 'Potentiel de marché',
-              description: 'Le projet vise-t-il un marché avec un potentiel de croissance ?',
-              type: 'boolean',
-              required: true
-            }
-          ],
-          evaluation_criteria: [
-            {
-              id: 'innovation',
-              name: 'Innovation et originalité',
-              description: 'Caractère innovant et originalité de la solution proposée',
-              weight: 30,
-              maxScore: 20
-            },
-            {
-              id: 'feasibility',
-              name: 'Faisabilité technique',
-              description: 'Faisabilité technique et économique du projet',
-              weight: 25,
-              maxScore: 20
-            },
-            {
-              id: 'market_impact',
-              name: 'Impact marché',
-              description: 'Potentiel d\'impact sur le marché et la société',
-              weight: 25,
-              maxScore: 20
-            },
-            {
-              id: 'team_expertise',
-              name: 'Expertise de l\'équipe',
-              description: 'Compétences et expérience de l\'équipe projet',
-              weight: 20,
-              maxScore: 20
-            }
-          ],
-          custom_ai_prompt: 'Évaluez ce projet technologique en tenant compte de son potentiel d\'innovation, de sa faisabilité technique et de son impact sur le marché français. Privilégiez les projets avec une forte composante technologique et un modèle économique viable.'
+          selection_criteria: [],
+          evaluation_criteria: [],
+          custom_ai_prompt: ''
         },
         {
-          name: 'Transition Énergétique Durable',
-          description: 'Programme dédié au financement de projets d\'énergie renouvelable et d\'efficacité énergétique',
+          name: 'Transition \u00c9nerg\u00e9tique Durable',
+          description: 'Programme d\u00e9di\u00e9 au financement de projets d\'\u00e9nergie renouvelable et d\'efficacit\u00e9 \u00e9nerg\u00e9tique',
           partner_id: partners.find(p => p.name === 'Green Tech Partners')?.id || partners[1]?.id || partners[0].id,
-          form_template_id: templates?.find(t => t.name.includes('Énergétique'))?.id || null,
+          form_template_id: templates?.find(t => t.name.includes('\u00c9nerg\u00e9tique'))?.id || null,
           budget: 3000000,
           start_date: '2025-02-01',
           end_date: '2026-01-31',
           is_active: true,
           manager_id: null,
-          selection_criteria: [
-            {
-              id: 'environmental_impact',
-              name: 'Impact environnemental',
-              description: 'Le projet contribue-t-il significativement à la réduction des émissions de CO2 ?',
-              type: 'boolean',
-              required: true
-            },
-            {
-              id: 'energy_production',
-              name: 'Production énergétique',
-              description: 'Capacité de production énergétique annuelle (MWh)',
-              type: 'number',
-              required: false,
-              minValue: 0
-            }
-          ],
-          evaluation_criteria: [
-            {
-              id: 'environmental_benefit',
-              name: 'Bénéfice environnemental',
-              description: 'Impact positif sur l\'environnement et réduction des émissions',
-              weight: 35,
-              maxScore: 20
-            },
-            {
-              id: 'technical_maturity',
-              name: 'Maturité technique',
-              description: 'Niveau de maturité technologique (TRL) et faisabilité',
-              weight: 25,
-              maxScore: 20
-            },
-            {
-              id: 'scalability',
-              name: 'Potentiel de déploiement',
-              description: 'Capacité de déploiement à grande échelle',
-              weight: 25,
-              maxScore: 20
-            },
-            {
-              id: 'economic_viability',
-              name: 'Viabilité économique',
-              description: 'Modèle économique et rentabilité du projet',
-              weight: 15,
-              maxScore: 20
-            }
-          ],
-          custom_ai_prompt: 'Évaluez ce projet de transition énergétique en privilégiant l\'impact environnemental et le potentiel de réduction des émissions de CO2. Analysez la maturité technologique et le potentiel de déploiement à grande échelle.'
+          selection_criteria: [],
+          evaluation_criteria: [],
+          custom_ai_prompt: ''
         }
       ];
-      
+
       for (const program of defaultPrograms) {
-        const { data: existingProgram } = await supabaseAdmin
+        const { data: existingProgram } = await supabase
           .from('programs')
           .select('id, name')
           .ilike('name', program.name.trim())
@@ -936,7 +764,7 @@ export class MigrationService {
 
         if (existingProgram) continue;
 
-        const { error } = await supabaseAdmin
+        const { error } = await supabase
           .from('programs')
           .insert([program]);
 

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useAuthStore } from '../../stores/authStore';
-import { AuthService, supabaseAdmin } from '../../services/supabaseService';
+import { supabase } from '../../services/supabaseService';
 import { Card, CardHeader, CardTitle, CardContent } from '../../components/ui/Card';
 import Button from '../../components/ui/Button';
 import { User, Lock, Save, AlertCircle, CheckCircle, Database, Trash2 } from 'lucide-react';
@@ -78,24 +78,18 @@ const ProfilePage = () => {
     setIsClearing(true);
     setMessage(null);
     try {
-      if (!supabaseAdmin) {
-        throw new Error('Admin client not available');
+      if (!supabase) {
+        throw new Error('Supabase not available');
       }
 
-      const tables = ['projects', 'programs', 'partners', 'form_templates'];
+      const { data: deleted, error } = await supabase.rpc('admin_clear_demo_data');
 
-      for (const table of tables) {
-        const { error } = await supabaseAdmin
-          .from(table)
-          .delete()
-          .neq('id', '00000000-0000-0000-0000-000000000000');
-
-        if (error) {
-          console.error(`Error clearing ${table}:`, error);
-        }
+      if (error) {
+        console.error('Error clearing demo data:', error);
+        throw error;
       }
 
-      setMessage({ type: 'success', text: 'Base de données vidée avec succès (comptes utilisateurs conservés)' });
+      setMessage({ type: 'success', text: `Base de données vidée avec succès (${deleted ?? 0} lignes supprimées, comptes utilisateurs conservés)` });
       setShowClearConfirm(false);
       setClearConfirmText('');
 

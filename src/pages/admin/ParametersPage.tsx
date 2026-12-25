@@ -732,22 +732,6 @@ const ParametersPage: React.FC = () => {
                         </p>
                       </div>
 
-                      <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">
-                          Clé service role (optionnelle)
-                        </label>
-                        <input
-                          type="password"
-                          value={formData.supabaseServiceRoleKey}
-                          onChange={(e) => handleInputChange('supabaseServiceRoleKey', e.target.value)}
-                          placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
-                          className="block w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 sm:text-sm"
-                        />
-                        <p className="mt-1 text-xs text-gray-500">
-                          Clé secrète pour les opérations administratives (bypass RLS)
-                        </p>
-                      </div>
-
                       <div className="border-t border-gray-200 pt-6">
                         <h3 className="text-lg font-medium text-gray-900 mb-4">Test de connexion Supabase</h3>
                         

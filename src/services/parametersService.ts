@@ -104,7 +104,6 @@ export class ParametersService {
 
       supabaseUrl: data.supabase_url || '',
       supabaseAnonKey: data.supabase_anon_key || '',
-      supabaseServiceRoleKey: data.supabase_service_role_key || '',
       enableSupabase: data.enable_supabase !== false,
 
       aiProvider: data.ai_provider || 'openai',
