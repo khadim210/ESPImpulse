@@ -1,45 +1,52 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, lazy, Suspense } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuthStore } from './stores/authStore';
 import { MigrationService, supabase } from './services/supabaseService';
 
-// Layouts
+// Layouts (loaded eagerly — always needed)
 import AuthLayout from './layouts/AuthLayout';
 import DashboardLayout from './layouts/DashboardLayout';
 
-// Auth Pages
-import LoginPage from './pages/auth/LoginPage';
-import RegisterPage from './pages/auth/RegisterPage';
+// Pages loaded on demand (code-splitting: each page downloads only when visited)
+const LoginPage = lazy(() => import('./pages/auth/LoginPage'));
+const RegisterPage = lazy(() => import('./pages/auth/RegisterPage'));
 
-// Dashboard Pages
-import DashboardPage from './pages/dashboard/DashboardPage';
-import ProjectsPage from './pages/projects/ProjectsPage';
-import ProjectDetailPage from './pages/projects/ProjectDetailPage';
-import CreateProjectPage from './pages/projects/CreateProjectPage';
-import EditProjectPage from './pages/projects/EditProjectPage';
-import EligibilityPage from './pages/eligibility/EligibilityPage';
-import EvaluationPage from './pages/evaluation/EvaluationPage';
-import EvaluationPreparationPage from './pages/evaluation/EvaluationPreparationPage';
-import EvaluationReportsPage from './pages/evaluation/EvaluationReportsPage';
-import FormalizationPage from './pages/formalization/FormalizationPage';
-import MonitoringPage from './pages/monitoring/MonitoringPage';
-import StatisticsPage from './pages/statistics/StatisticsPage';
-import ProfilePage from './pages/profile/ProfilePage';
-import FormBuilderPage from './pages/manager/FormBuilderPage';
-import FormTemplatesPage from './pages/manager/FormTemplatesPage';
+const DashboardPage = lazy(() => import('./pages/dashboard/DashboardPage'));
+const ProjectsPage = lazy(() => import('./pages/projects/ProjectsPage'));
+const ProjectDetailPage = lazy(() => import('./pages/projects/ProjectDetailPage'));
+const CreateProjectPage = lazy(() => import('./pages/projects/CreateProjectPage'));
+const EditProjectPage = lazy(() => import('./pages/projects/EditProjectPage'));
+const EligibilityPage = lazy(() => import('./pages/eligibility/EligibilityPage'));
+const EvaluationPage = lazy(() => import('./pages/evaluation/EvaluationPage'));
+const EvaluationPreparationPage = lazy(() => import('./pages/evaluation/EvaluationPreparationPage'));
+const EvaluationReportsPage = lazy(() => import('./pages/evaluation/EvaluationReportsPage'));
+const FormalizationPage = lazy(() => import('./pages/formalization/FormalizationPage'));
+const MonitoringPage = lazy(() => import('./pages/monitoring/MonitoringPage'));
+const StatisticsPage = lazy(() => import('./pages/statistics/StatisticsPage'));
+const ProfilePage = lazy(() => import('./pages/profile/ProfilePage'));
+const FormBuilderPage = lazy(() => import('./pages/manager/FormBuilderPage'));
+const FormTemplatesPage = lazy(() => import('./pages/manager/FormTemplatesPage'));
 
-// Admin Pages
-import UserManagementPage from './pages/admin/UserManagementPage';
-import ParametersPage from './pages/admin/ParametersPage';
-import ProgramManagementPage from './pages/admin/ProgramManagementPage';
-import PartnerManagementPage from './pages/admin/PartnerManagementPage';
-import StatusHistoryPage from './pages/admin/StatusHistoryPage';
-import LoginHistoryPage from './pages/admin/LoginHistoryPage';
-import UserManualPage from './pages/admin/UserManualPage';
-import ActivitySectorsPage from './pages/admin/ActivitySectorsPage';
+const UserManagementPage = lazy(() => import('./pages/admin/UserManagementPage'));
+const ParametersPage = lazy(() => import('./pages/admin/ParametersPage'));
+const ProgramManagementPage = lazy(() => import('./pages/admin/ProgramManagementPage'));
+const PartnerManagementPage = lazy(() => import('./pages/admin/PartnerManagementPage'));
+const StatusHistoryPage = lazy(() => import('./pages/admin/StatusHistoryPage'));
+const LoginHistoryPage = lazy(() => import('./pages/admin/LoginHistoryPage'));
+const UserManualPage = lazy(() => import('./pages/admin/UserManualPage'));
+const ActivitySectorsPage = lazy(() => import('./pages/admin/ActivitySectorsPage'));
 
-// Public Pages
-import PublicSubmissionPage from './pages/public/PublicSubmissionPage';
+const PublicSubmissionPage = lazy(() => import('./pages/public/PublicSubmissionPage'));
+
+// Full-page loader shown while a lazily loaded page downloads
+const PageFallback = () => (
+  <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+    <div className="text-center">
+      <div className="h-10 w-10 mx-auto border-[3px] border-primary-600 border-t-transparent rounded-full animate-spin" />
+      <p className="mt-4 text-sm text-gray-500">Chargement…</p>
+    </div>
+  </div>
+);
 
 // Protected Route Component
 const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
@@ -131,6 +138,7 @@ function App() {
   return (
     <Router>
       <AuthSessionListener>
+        <Suspense fallback={<PageFallback />}>
         <Routes>
           {/* Public Routes */}
           <Route path="/submit/:programId" element={<PublicSubmissionPage />} />
@@ -177,6 +185,7 @@ function App() {
         {/* Fallback Route */}
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
+        </Suspense>
       </AuthSessionListener>
     </Router>
   );
