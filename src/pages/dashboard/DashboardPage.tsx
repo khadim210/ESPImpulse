@@ -63,6 +63,11 @@ const DashboardPage: React.FC = () => {
   };
   
   const statusCounts = getStatusCounts();
+
+  // Summary widget: soumissions totales, évaluations en attente, dossiers approuvés
+  const pendingReviews = statusCounts.submitted + statusCounts.under_review;
+  const approvedProjects =
+    statusCounts.selected + statusCounts.formalization + statusCounts.financed + statusCounts.monitoring;
   
   const recentProjects = [...userProjects]
     .sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime())
@@ -171,6 +176,44 @@ const DashboardPage: React.FC = () => {
         </div>
       )}
       
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <Card className="bg-gradient-to-br from-primary-600 to-primary-700 border-0 shadow-md hover:shadow-lg transition-shadow">
+          <CardContent className="pt-5 pb-5 flex items-center gap-4">
+            <div className="p-3 bg-white/15 rounded-lg flex-shrink-0">
+              <FolderPlus className="h-6 w-6 text-white" />
+            </div>
+            <div>
+              <p className="text-sm font-medium text-primary-100">Soumissions totales</p>
+              <p className="text-3xl font-bold text-white mt-0.5">{userProjects.length}</p>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="bg-gradient-to-br from-amber-500 to-amber-600 border-0 shadow-md hover:shadow-lg transition-shadow">
+          <CardContent className="pt-5 pb-5 flex items-center gap-4">
+            <div className="p-3 bg-white/15 rounded-lg flex-shrink-0">
+              <Clock className="h-6 w-6 text-white" />
+            </div>
+            <div>
+              <p className="text-sm font-medium text-amber-100">En attente d'évaluation</p>
+              <p className="text-3xl font-bold text-white mt-0.5">{pendingReviews}</p>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="bg-gradient-to-br from-emerald-600 to-emerald-700 border-0 shadow-md hover:shadow-lg transition-shadow">
+          <CardContent className="pt-5 pb-5 flex items-center gap-4">
+            <div className="p-3 bg-white/15 rounded-lg flex-shrink-0">
+              <FileCheck className="h-6 w-6 text-white" />
+            </div>
+            <div>
+              <p className="text-sm font-medium text-emerald-100">Dossiers approuvés</p>
+              <p className="text-3xl font-bold text-white mt-0.5">{approvedProjects}</p>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <Card className="border-l-4 border-l-primary-500 hover:shadow-lg transition-shadow">
           <CardContent className="pt-4">
